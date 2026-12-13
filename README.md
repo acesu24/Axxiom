@@ -1,8 +1,101 @@
 # AXIOM
 
-AXIOM is a local-first 3D workspace for explaining civil engineering concepts. A coach can build and revise a scene as the student asks to see more.
+**A programmable 3D learning environment for AI-guided engineering education.**
 
-[Build state and screenshots](STATE.md) · [Aim and teaching philosophy](docs/vision.md) · [Current build and limitations](docs/implementation-status.md) · [Roadmap](ROADMAP.md)
+AXIOM is a local-first desktop workspace where an AI coach can build, inspect, and revise interactive engineering models while a student learns. Instead of explaining a concept only through text or static diagrams, the coach can construct geometry, expose variables, move the camera, animate a process, and respond to follow-up questions by editing the same scene.
+
+The project begins with civil engineering and engineering mathematics, with a particular focus on preparation for the Philippine Civil Engineers Licensure Examination (CELE). The longer-term goal is a reusable visual teaching instrument for other STEM disciplines.
+
+**Working research prototype · TypeScript · Three.js · Electron · Model Context Protocol (MCP)**
+
+[Build state and screenshots](STATE.md) · [Live Codex evaluation](docs/benchmarks/coach.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Current limitations](docs/implementation-status.md)
+
+## Why AXIOM?
+
+A student can know a formula without understanding what it describes. When a student asks “Why does this wall overturn?” or “What happens if I halve this pipe diameter?”, a conventional explanation may require another diagram or a completely new example.
+
+AXIOM treats the **visual scene as persistent conversational context**. An AI coach can preserve the objects the student already understands, change the representation around them, and verify that the new explanation is visible. Students retain control of the camera and can explore the model directly.
+
+## In action
+
+### Live Codex + MCP demonstration
+
+Codex connected to the authenticated local MCP interface, constructed a retaining wall and soil model, and verified that the scene rendered. When a simulated student asked why increasing lateral pressure tends to overturn the wall, Codex inspected the existing objects, changed to a side view, added pressure and overturning arrows, corrected an overlapping caption, and checked the rendered revision. The wall and soil retained their original object identities.
+
+| Initial explanation | Follow-up in the same scene |
+| --- | --- |
+| ![Initial retaining wall and footing](docs/benchmarks/studio-retaining-wall-initial.png) | ![Retaining wall with lateral pressure and overturning arrows](docs/benchmarks/studio-retaining-wall-followup.png) |
+
+[Read the live evaluation and engineering assumptions →](docs/benchmarks/coach.md)
+
+### Interactive engineering models
+
+| Live analytical diagrams | Surface fields and displacement |
+| --- | --- |
+| ![Moving beam load with reaction, shear and moment diagrams](docs/benchmarks/diagram-probe.png) | ![Beam deflection and cross-section stress field](docs/benchmarks/field-beam.png) |
+| [Moving loads and linked plots](docs/benchmarks/live-diagrams.md) | [Stress fields and animated vectors](docs/benchmarks/fields.md) |
+
+These screenshots come from documented desktop benchmarks. The beam and field examples use stated analytical models, not a general-purpose finite-element or CFD solver.
+
+## What works today
+
+| Capability | Implementation and evidence |
+| --- | --- |
+| Agent-operated scene editing | Local MCP tools for inspecting scenes, applying structured edits and checking rendered revisions. [Operator walkthrough](docs/benchmarks/observation.md) |
+| Persistent spatial context | Stable object identities, assemblies, undo/redo and local recovery across restarts. [Assemblies](docs/benchmarks/assemblies.md) |
+| Parametric geometry | Named inputs, derived expressions, reactive bindings, procedural solids, cuts and editable meshes. [Parameters](docs/benchmarks/parameters.md) |
+| Student exploration | Bounded sliders and direct spatial handles that update linked geometry, formulas and diagrams. [Handles](docs/benchmarks/handles.md) · [Multiple inputs](docs/benchmarks/multi.md) |
+| Engineering calculations | Section properties, ideal simply supported beam reactions, shear and moment plots, and documented closed-form teaching examples. [Calculations](docs/benchmarks/calculations.md) |
+| Visual feedback | Camera framing, occlusion checks, anchored annotations and permission-aware view correction. [Inspection](docs/benchmarks/inspection.md) |
+| Animated explanations | Particle-to-model transitions, teaching timelines, object motion, coordinated input changes and replay. [Animation](docs/benchmarks/swarm.md) · [Timeline](docs/benchmarks/timeline.md) |
+| Engineering verification | Dry-run checks for declared constraints, units and sampled motion before accepting a revision. [Verification](docs/benchmarks/verification.md) |
+
+## Architecture at a glance
+
+```mermaid
+flowchart TD
+    S[Student question or interaction] --> C[External AI coach]
+    C -->|Authenticated local MCP| M[Scene tools and observation]
+    M --> V[Scene validation and engineering calculations]
+    V --> E[Shared editable scene state]
+    E --> R[Three.js renderer]
+    R --> L[Learner view and Scene Studio]
+    L -->|Viewport feedback and follow-up| M
+    L -->|Direct learner controls| E
+```
+
+The scene engine is independent of the inference provider. Studio can run without AI; a compatible external MCP coach can operate the same workspace. The learner retains manual control of the view.
+
+[Architecture decisions and implementation](ARCHITECTURE.md)
+
+## Development status
+
+As documented in the **13 December 2026** build state, the latest surface-field benchmark reported **106 passing automated tests**, alongside Windows Electron replays and reduced-motion visual checks. A separate live Codex evaluation demonstrated an unscripted retaining-wall follow-up; a six-scene CELE study reported six preserved-scene revisions, with four of twelve views flagged for visual review.
+
+These are documented prototype results, not a claim of universal tutoring accuracy. Live AGY tutoring remains blocked by provider capability validation; fully autonomous lesson planning, broader engineering coverage, and classroom effectiveness have not been established.
+
+[Detailed verification and known issues](STATE.md) · [Risk register](docs/known-issues.md)
+
+## Next six months — development goals
+
+| Period | Planned focus | Target outcome |
+| --- | --- | --- |
+| Month 1 | Reliability and evaluation | Broaden unfamiliar CELE questions and multi-turn scene regression tests; improve visual and numerical error reporting. |
+| Month 2 | Agent orchestration | Harden the MCP observation–edit–verify loop, recovery behavior and safe tool boundaries. |
+| Month 3 | Engineering coverage | Extend validated reusable teaching models across structural, geotechnical, hydraulic and engineering mathematics topics. |
+| Month 4 | Adaptive learning | Improve lesson context, linked equations, misconception-driven follow-ups and learner exploration. |
+| Month 5 | Usability and access | Explore problem import, voice input, accessibility and desktop packaging. |
+| Month 6 | Evaluation and release preparation | Document reproducible benchmarks, test with learners where feasible, and prepare a usable public prototype release. |
+
+Codex is both a development collaborator and an evaluated external operator for AXIOM. Extended access would support implementation, regression testing, architecture reviews and experiments with agent-driven visual teaching. The milestones above are proposed goals, not completed features.
+
+[Full technical roadmap](ROADMAP.md) · [Teaching philosophy](docs/vision.md)
+
+## Run locally
+
+**Requirements:** Node.js 22.12 or newer. The documented desktop verification uses Windows and PowerShell.
+
+The following sections retain the original setup commands and technical walkthroughs.
 
 ## Check what the student can see
 
