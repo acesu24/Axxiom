@@ -1,0 +1,89 @@
+[
+{"op":"clear"},
+{"op":"title","title":"Circle area and circumference"},
+{"op":"camera","camera":{"eye":[0,0,12],"target":[0,0,0]}},
+{"op":"add","object":{"id":"disk","label":"disk","position":[-2.8,0,0],"geometry":{"kind":"cylinder","radius":1,"length":0.1}}},
+{"op":"add","object":{"id":"area","label":"area","geometry":{"kind":"note","text":"Area ","anchor":{"kind":"object","id":"disk","point":[0,0,0.05]}}}},
+{"op":"add","object":{"id":"circ","label":"circ","geometry":{"kind":"note","text":"Circumference ","anchor":{"kind":"object","id":"disk","point":[0,0,0.05]}}}},
+{"op":"add","object":{"id":"curve","label":"curve","position":[0.7,-1.4,0],"geometry":{"kind":"plot","width":4,"height":2.8,"x":{"label":"Radius","unit":"m","min":0,"max":2},"y":{"label":"Area","unit":"m²","min":0,"max":13},"points":[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[10,0],[11,0],[12,0],[13,0],[14,0],[15,0],[16,0]]}}},
+{
+  "op": "model",
+  "model": {
+    "inputs": [
+      {
+        "name": "R",
+        "value": 1,
+        "unit": "m",
+        "min": 0.1,
+        "max": 2
+      }
+    ],
+    "formulas": [
+      {
+        "name": "A",
+        "expression": "pi*R^2",
+        "unit": "m²"
+      },
+      {
+        "name": "C",
+        "expression": "2*pi*R",
+        "unit": "m"
+      }
+    ],
+    "bindings": [
+      {"id":"disk","path":"geometry.radius","expression":"R"},
+      {
+        "id": "area",
+        "path": "geometry.text",
+        "expression": "A",
+        "digits": 3,
+        "prefix": "Area ",
+        "suffix": " m²"
+      },
+      {
+        "id": "circ",
+        "path": "geometry.text",
+        "expression": "C",
+        "digits": 3,
+        "prefix": "Circumference ",
+        "suffix": " m"
+      },
+      {"id":"curve","path":"geometry.points.0.0","expression":"R*0/16"},
+      {"id":"curve","path":"geometry.points.0.1","expression":"A*(0/16)^2"},
+      {"id":"curve","path":"geometry.points.1.0","expression":"R*1/16"},
+      {"id":"curve","path":"geometry.points.1.1","expression":"A*(1/16)^2"},
+      {"id":"curve","path":"geometry.points.2.0","expression":"R*2/16"},
+      {"id":"curve","path":"geometry.points.2.1","expression":"A*(2/16)^2"},
+      {"id":"curve","path":"geometry.points.3.0","expression":"R*3/16"},
+      {"id":"curve","path":"geometry.points.3.1","expression":"A*(3/16)^2"},
+      {"id":"curve","path":"geometry.points.4.0","expression":"R*4/16"},
+      {"id":"curve","path":"geometry.points.4.1","expression":"A*(4/16)^2"},
+      {"id":"curve","path":"geometry.points.5.0","expression":"R*5/16"},
+      {"id":"curve","path":"geometry.points.5.1","expression":"A*(5/16)^2"},
+      {"id":"curve","path":"geometry.points.6.0","expression":"R*6/16"},
+      {"id":"curve","path":"geometry.points.6.1","expression":"A*(6/16)^2"},
+      {"id":"curve","path":"geometry.points.7.0","expression":"R*7/16"},
+      {"id":"curve","path":"geometry.points.7.1","expression":"A*(7/16)^2"},
+      {"id":"curve","path":"geometry.points.8.0","expression":"R*8/16"},
+      {"id":"curve","path":"geometry.points.8.1","expression":"A*(8/16)^2"},
+      {"id":"curve","path":"geometry.points.9.0","expression":"R*9/16"},
+      {"id":"curve","path":"geometry.points.9.1","expression":"A*(9/16)^2"},
+      {"id":"curve","path":"geometry.points.10.0","expression":"R*10/16"},
+      {"id":"curve","path":"geometry.points.10.1","expression":"A*(10/16)^2"},
+      {"id":"curve","path":"geometry.points.11.0","expression":"R*11/16"},
+      {"id":"curve","path":"geometry.points.11.1","expression":"A*(11/16)^2"},
+      {"id":"curve","path":"geometry.points.12.0","expression":"R*12/16"},
+      {"id":"curve","path":"geometry.points.12.1","expression":"A*(12/16)^2"},
+      {"id":"curve","path":"geometry.points.13.0","expression":"R*13/16"},
+      {"id":"curve","path":"geometry.points.13.1","expression":"A*(13/16)^2"},
+      {"id":"curve","path":"geometry.points.14.0","expression":"R*14/16"},
+      {"id":"curve","path":"geometry.points.14.1","expression":"A*(14/16)^2"},
+      {"id":"curve","path":"geometry.points.15.0","expression":"R*15/16"},
+      {"id":"curve","path":"geometry.points.15.1","expression":"A*(15/16)^2"},
+      {"id":"curve","path":"geometry.points.16.0","expression":"R*16/16"},
+      {"id":"curve","path":"geometry.points.16.1","expression":"A*(16/16)^2"},
+      {"id":"circ","path":"geometry.anchor.point.1","expression":"-R"}
+    ]
+  }
+}
+]

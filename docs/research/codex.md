@@ -1,0 +1,7 @@
+# Codex setup and development workflow
+
+The prior “Open Source Learning Harness” chat supplied the original Windows desktop vision, technology candidates, safety boundaries and first milestones. The Codex override governs development agents and skills. The available chat history clipped the long master-prompt message, so the earlier architecture and user turns supplied context for the first slice.
+
+The repository uses root and subsystem `AGENTS.md` files, 14 repository skills in `.agents/skills/`, and eight custom roles in `.codex/agents/`. Roles inherit the parent session's model and permissions. This milestone used a principal developer, graphics implementer, runtime researcher and independent reviewer. The roadmap, decisions, research and status files provide the handoff for a fresh Codex session. [Repository instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) · [Skills](https://learn.chatgpt.com/docs/build-skills) · [Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents)
+
+The existing CLI MCP inventory was checked first. A one-shot Streamable HTTP client then initialized the official OpenAI docs MCP and successfully queried `search_openai_docs`. The repository declares the endpoint in its project config. The user-level MCP setup has no edits from this milestone. [MCP configuration](https://learn.chatgpt.com/docs/extend/mcp?surface=cli) · [OpenAI developer docs MCP](https://developers.openai.com/mcp)

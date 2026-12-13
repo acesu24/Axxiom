@@ -1,0 +1,26 @@
+[
+  {
+    "id": "MSTE1",
+    "question": "A loader does 5 equally long passes in 6 minutes. Visualize the time per pass as equal intervals."
+  },
+  {
+    "id": "MSTE2",
+    "question": "A right circular conical stockpile has height 3 m and base radius 2 m. Show how much volume it occupies."
+  },
+  {
+    "id": "HGE1",
+    "question": "Water travels through a rectangular channel 4 m wide and 1 m deep. Show which sides count toward hydraulic radius."
+  },
+  {
+    "id": "HGE2",
+    "question": "A rectangular catchment 8 m wide by 7 m long receives 31 mm of rain. Show rainfall volume before losses."
+  },
+  {
+    "id": "PSAD1",
+    "question": "A pair of equal opposite horizontal forces of 5 kN act 2 m apart. Show the couple and why net force is zero."
+  },
+  {
+    "id": "PSAD2",
+    "question": "A steel tie is 4 m long with area 400 mm², E = 200 GPa. Show the elastic elongation under 40 kN axial tension."
+  }
+]

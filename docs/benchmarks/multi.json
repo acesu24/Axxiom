@@ -1,0 +1,11 @@
+[
+  {"op":"explore","explore":{
+    "name":"angle","label":"Deck angle","step":1,
+    "handle":{"id":"leaf","point":[5.18,0,0]},
+    "additional":[
+      {"name":"water","label":"Water level","step":0.05,"handle":{"id":"levelTag","anchor":true}}
+    ]
+  }},
+  {"op":"camera","camera":{"eye":[1.6,3.7,10.6],"target":[0,1,0]}},
+  {"op":"inspect","targets":["channel"],"diagram":true,"pins":[{"id":"tip"},{"id":"levelTag"}]}
+]

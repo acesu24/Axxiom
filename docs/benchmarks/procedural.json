@@ -1,0 +1,35 @@
+[
+{"op":"clear"},
+{"op":"title","title":"Loft, revolution, difference and sampled fields"},
+{"op":"camera","camera":{"eye":[0,3.8,11],"target":[0,0,0]}},
+{"op":"add","object":{"id":"loft","label":"loft","position":[-3.1,1.45,0],"geometry":{"kind":"generated","recipe":{"type":"loft","sections":[{"z":-1.2,"outline":[[-0.6,-0.5],[0.6,-0.5],[0.6,0.5],[-0.6,0.5]]},{"z":0,"outline":[[-0.3,-0.23],[0.3,-0.23],[0.3,0.23],[-0.3,0.23]]},{"z":1.2,"outline":[[-0.55,-0.45],[0.55,-0.45],[0.55,0.45],[-0.55,0.45]]}],"subdivisions":16},"bend":0,"twist":0},"rotation":[-0.55,1.06,0],"finish":"steel"}},
+{"op":"add","object":{"id":"revolution","label":"revolution","position":[0,1.45,0],"geometry":{"kind":"generated","recipe":{"type":"revolve","segments":54,"solid":true,"profile":[[0.84,-0.91],[1,-0.71],[0.47,0.25],[0.48,0.71],[0.65,0.89],[0.42,0.89],[0.33,0.73],[0.33,0.25],[0.78,-0.71],[0.66,-0.91]]}},"finish":"steel","color":"#f3ac60","cut":{"axis":"z","offset":0.8,"keep":"negative"}}},
+{"op":"add","object":{"id":"difference","label":"difference","position":[3.1,1.45,0],"geometry":{"kind":"generated","recipe":{"type":"boolean","operation":"difference","left":{"shape":{"type":"box","size":[1.75,1.75,1.5]},"center":[0,0,0]},"right":{"shape":{"type":"cylinder","radius":0.61,"length":3},"center":[0,0,0]}}},"rotation":[-0.22,0.47,0.14],"finish":"steel"}},
+{"op":"add","object":{"id":"surface","label":"surface","position":[-2.15,-1.5,0],"geometry":{"kind":"generated","recipe":{"type":"surface","rows":32,"columns":42,"xyz":["3.65*(u-.5)",".75*sin(2*pi*u+a)*cos(pi*v)","2.4*(v-.5)"]},"args":[0]},"finish":"water","rotation":[0.18,-0.15,0]}},
+{"op":"add","object":{"id":"field","label":"field","position":[2.2,-1.5,0],"geometry":{"kind":"generated","recipe":{"type":"particles","count":1900,"size":0.071,"xyz":["3.65*(u-.5)",".8*sqrt(v)*sin(17*u+2*pi*v+a)",".8*sqrt(v)*cos(17*u+2*pi*v+a)"]},"args":[0]},"finish":"water","color":"#65ffff"}},
+{
+  "op": "model",
+  "model": {
+    "inputs": [
+      {
+        "name": "t",
+        "value": 0,
+        "min": 0,
+        "max": 1,
+        "unit": ""
+      }
+    ],
+    "formulas": [],
+    "bindings": [
+      {"id":"loft","path":"geometry.twist","expression":"t*1.5"},
+      {"id":"loft","path":"geometry.bend","expression":"t*0.72"},
+      {"id":"revolution","path":"cut.offset","expression":".8-.95*t"},
+      {"id":"surface","path":"geometry.args.0","expression":"pi*t"},
+      {"id":"field","path":"geometry.args.0","expression":"pi*1.35*t"}
+    ]
+  }
+},
+{"op":"cue_capture","id":"initial","label":"Original","durationMs":100},
+{"op":"set","name":"t","value":1},
+{"op":"cue_capture","id":"final","label":"Deformed and sliced","durationMs":2200}
+]

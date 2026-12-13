@@ -1,0 +1,94 @@
+{
+  "coach": "4a8f91b22af9e5dec77fb491d91eb3b5a2e5bd47320c59edafb70e873bb70ba9",
+  "completed": "2026-12-12T10:30:33.261Z",
+  "index": [
+    {
+      "id": "MSTE1",
+      "stage": "first",
+      "issues": {
+        "wrong": [],
+        "hiddenNotes": [],
+        "lost": [],
+        "remaining": [
+          {
+            "id": "pass0",
+            "issue": "partial",
+            "blocker": "pass1"
+          },
+          {
+            "id": "pass4",
+            "issue": "partial",
+            "blocker": "pass3"
+          }
+        ],
+        "warnings": []
+      },
+      "imageSha256": "260cf77baebd10641d6383d1755a022386fc5dcc32c4b5a1285744ff48f18780"
+    },
+    {
+      "id": "MSTE2",
+      "stage": "first",
+      "issues": {
+        "wrong": [],
+        "hiddenNotes": [],
+        "lost": [],
+        "remaining": [],
+        "warnings": []
+      },
+      "imageSha256": "b7893db3ed21c26ee2d7008a3a5ef7b21b8ac266c722bb07b0db1d4b42ed79e2"
+    },
+    {
+      "id": "HGE1",
+      "stage": "first",
+      "issues": {
+        "wrong": [],
+        "hiddenNotes": [],
+        "lost": [],
+        "remaining": [],
+        "warnings": []
+      },
+      "imageSha256": "7faa54e087dedac844202eae0f35bf94ffe9511c4d558dc4590198803081f987"
+    },
+    {
+      "id": "HGE2",
+      "stage": "first",
+      "issues": {
+        "wrong": [],
+        "hiddenNotes": [],
+        "lost": [],
+        "remaining": [],
+        "warnings": []
+      },
+      "imageSha256": "0bf4b346b8564144e5077e40bc8a1144e28fc752c1840b46c55166689f3fff53"
+    },
+    {
+      "id": "PSAD1",
+      "stage": "first",
+      "issues": {
+        "wrong": [],
+        "hiddenNotes": [],
+        "lost": [],
+        "remaining": [],
+        "warnings": [
+          {
+            "id": "head",
+            "issue": "small"
+          }
+        ]
+      },
+      "imageSha256": "8c8cecb68ce41cc00eb8edbde328f36121ebed9767d997e6f3930ea203969aa1"
+    },
+    {
+      "id": "PSAD2",
+      "stage": "first",
+      "issues": {
+        "wrong": [],
+        "hiddenNotes": [],
+        "lost": [],
+        "remaining": [],
+        "warnings": []
+      },
+      "imageSha256": "158f000e3d8be624db3732aafc5242a50f3f931c345caeef9a9391d85a4d0c27"
+    }
+  ]
+}

@@ -1,0 +1,1182 @@
+[
+  {
+    "op": "clear"
+  },
+  {
+    "op": "title",
+    "title": "Opening a bascule bridge"
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "leaf",
+      "label": "leaf",
+      "geometry": {
+        "kind": "group"
+      },
+      "position": [
+        -2.6,
+        0,
+        0
+      ],
+      "color": "#5099b9",
+      "finish": "satin"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "channel",
+      "label": "channel",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          8.8,
+          0.26,
+          4.15
+        ]
+      },
+      "position": [
+        0,
+        -1.52,
+        0
+      ],
+      "color": "#2189be",
+      "finish": "water",
+      "opacity": 0.83
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "west-pier",
+      "label": "west-pier",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.04,
+          1.58,
+          2.26
+        ]
+      },
+      "position": [
+        -2.86,
+        -0.89,
+        0
+      ],
+      "color": "#b6bfc6",
+      "finish": "concrete"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "west-cap",
+      "label": "west-cap",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.26,
+          0.23,
+          2.52
+        ]
+      },
+      "position": [
+        -2.86,
+        -0.17,
+        0
+      ],
+      "color": "#d3dbe1",
+      "finish": "concrete"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "west-approach",
+      "label": "west-approach",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.41,
+          0.19,
+          1.81
+        ]
+      },
+      "position": [
+        -3.39,
+        0.03,
+        0
+      ],
+      "color": "#b37c55",
+      "finish": "timber"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "west-back",
+      "label": "west-back",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.84,
+          0.075,
+          0.085
+        ]
+      },
+      "position": [
+        -2.86,
+        -0.14,
+        -1.28
+      ],
+      "color": "#ffc075",
+      "finish": "signal"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "west-front",
+      "label": "west-front",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.84,
+          0.075,
+          0.085
+        ]
+      },
+      "position": [
+        -2.86,
+        -0.14,
+        1.28
+      ],
+      "color": "#ffc075",
+      "finish": "signal"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "east-pier",
+      "label": "east-pier",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.04,
+          1.58,
+          2.26
+        ]
+      },
+      "position": [
+        2.86,
+        -0.89,
+        0
+      ],
+      "color": "#b6bfc6",
+      "finish": "concrete"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "east-cap",
+      "label": "east-cap",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.26,
+          0.23,
+          2.52
+        ]
+      },
+      "position": [
+        2.86,
+        -0.17,
+        0
+      ],
+      "color": "#d3dbe1",
+      "finish": "concrete"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "east-approach",
+      "label": "east-approach",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.41,
+          0.19,
+          1.81
+        ]
+      },
+      "position": [
+        3.39,
+        0.03,
+        0
+      ],
+      "color": "#b37c55",
+      "finish": "timber"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "east-back",
+      "label": "east-back",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.84,
+          0.075,
+          0.085
+        ]
+      },
+      "position": [
+        2.86,
+        -0.14,
+        -1.28
+      ],
+      "color": "#ffc075",
+      "finish": "signal"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "east-front",
+      "label": "east-front",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.84,
+          0.075,
+          0.085
+        ]
+      },
+      "position": [
+        2.86,
+        -0.14,
+        1.28
+      ],
+      "color": "#ffc075",
+      "finish": "signal"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "axle",
+      "label": "axle",
+      "geometry": {
+        "kind": "cylinder",
+        "radius": 0.18,
+        "length": 2.42
+      },
+      "position": [
+        -2.6,
+        0,
+        0
+      ],
+      "color": "#ffc885",
+      "finish": "steel"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "boards",
+      "label": "boards",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          5.18,
+          0.13,
+          1.81
+        ]
+      },
+      "position": [
+        2.59,
+        0.065,
+        0
+      ],
+      "color": "#ca8e59",
+      "finish": "timber",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-girder",
+      "label": "far-girder",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          5.22,
+          0.21,
+          0.13
+        ]
+      },
+      "position": [
+        2.6,
+        0.03,
+        -0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-rail",
+      "label": "far-rail",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          5.22,
+          0.11,
+          0.13
+        ]
+      },
+      "position": [
+        2.6,
+        0.86,
+        -0.956
+      ],
+      "color": "#86cbe3",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-post0",
+      "label": "far-post0",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        0,
+        0.44,
+        -0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-post1",
+      "label": "far-post1",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        1.29,
+        0.44,
+        -0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-post2",
+      "label": "far-post2",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        2.58,
+        0.44,
+        -0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-post3",
+      "label": "far-post3",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        3.87,
+        0.44,
+        -0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-post4",
+      "label": "far-post4",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        5.16,
+        0.44,
+        -0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-brace0",
+      "label": "far-brace0",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        0.645,
+        0.45,
+        -0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        -0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-brace1",
+      "label": "far-brace1",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        1.935,
+        0.45,
+        -0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-brace2",
+      "label": "far-brace2",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        3.225,
+        0.45,
+        -0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        -0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-brace3",
+      "label": "far-brace3",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        4.515000000000001,
+        0.45,
+        -0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "far-lamp",
+      "label": "far-lamp",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.14,
+          0.14,
+          0.14
+        ]
+      },
+      "position": [
+        5.16,
+        0.91,
+        -0.956
+      ],
+      "color": "#ffc075",
+      "finish": "signal",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-girder",
+      "label": "near-girder",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          5.22,
+          0.21,
+          0.13
+        ]
+      },
+      "position": [
+        2.6,
+        0.03,
+        0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-rail",
+      "label": "near-rail",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          5.22,
+          0.11,
+          0.13
+        ]
+      },
+      "position": [
+        2.6,
+        0.86,
+        0.956
+      ],
+      "color": "#86cbe3",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-post0",
+      "label": "near-post0",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        0,
+        0.44,
+        0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-post1",
+      "label": "near-post1",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        1.29,
+        0.44,
+        0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-post2",
+      "label": "near-post2",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        2.58,
+        0.44,
+        0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-post3",
+      "label": "near-post3",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        3.87,
+        0.44,
+        0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-post4",
+      "label": "near-post4",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.1,
+          0.85,
+          0.12
+        ]
+      },
+      "position": [
+        5.16,
+        0.44,
+        0.956
+      ],
+      "color": "#5099b9",
+      "finish": "steel",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-brace0",
+      "label": "near-brace0",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        0.645,
+        0.45,
+        0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        -0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-brace1",
+      "label": "near-brace1",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        1.935,
+        0.45,
+        0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-brace2",
+      "label": "near-brace2",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        3.225,
+        0.45,
+        0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        -0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-brace3",
+      "label": "near-brace3",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          1.46,
+          0.074,
+          0.083
+        ]
+      },
+      "position": [
+        4.515000000000001,
+        0.45,
+        0.956
+      ],
+      "color": "#acd6e6",
+      "finish": "steel",
+      "parentId": "leaf",
+      "rotation": [
+        0,
+        0,
+        0.53
+      ]
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "near-lamp",
+      "label": "near-lamp",
+      "geometry": {
+        "kind": "box",
+        "size": [
+          0.14,
+          0.14,
+          0.14
+        ]
+      },
+      "position": [
+        5.16,
+        0.91,
+        0.956
+      ],
+      "color": "#ffc075",
+      "finish": "signal",
+      "parentId": "leaf"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "pivot",
+      "label": "pivot",
+      "geometry": {
+        "kind": "note",
+        "text": "Fixed pivot"
+      },
+      "position": [
+        -2.6,
+        0,
+        1.28
+      ],
+      "color": "#ffc075",
+      "finish": "signal"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "tip",
+      "label": "tip",
+      "geometry": {
+        "kind": "note",
+        "text": "Moving tip",
+        "anchor": {
+          "kind": "object",
+          "id": "leaf",
+          "point": [
+            5.18,
+            0,
+            1.1
+          ]
+        }
+      },
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "color": "#91ffeb",
+      "finish": "signal"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "drop",
+      "label": "Tip to water",
+      "geometry": {
+        "kind": "polyline",
+        "points": [
+          [
+            2.58,
+            0,
+            1.1
+          ],
+          [
+            2.58,
+            -1,
+            1.1
+          ]
+        ]
+      },
+      "color": "#ffc075"
+    }
+  },
+  {
+    "op": "add",
+    "object": {
+      "id": "levelTag",
+      "label": "Water level",
+      "geometry": {
+        "kind": "note",
+        "text": "Water",
+        "anchor": {
+          "kind": "object",
+          "id": "channel",
+          "point": [
+            -0.55,
+            0.13,
+            2
+          ]
+        }
+      }
+    }
+  },
+  {
+    "op": "camera",
+    "camera": {
+      "eye": [
+        3.3,
+        4.5,
+        13.8
+      ],
+      "target": [
+        0,
+        1.15,
+        0
+      ]
+    }
+  },
+  {
+    "op": "model",
+    "model": {
+      "checks": [{"name":"gapLine","left":[{"lengthOf":"drop"}],"right":{"quantity":"gap"}},{"name":"positiveGap","left":[{"quantity":"gap"}],"right":{"value":0,"unit":"m"},"relation":"gte"}],
+      "inputs": [
+        {
+          "name": "angle",
+          "unit": "deg",
+          "value": 0,
+          "min": 0,
+          "max": 60
+        },
+        {
+          "name": "water",
+          "unit": "m",
+          "value": -1.3,
+          "min": -1.5,
+          "max": -0.1
+        }
+      ],
+      "formulas": [
+        {
+          "name": "theta",
+          "unit": "rad",
+          "expression": "angle*pi/180"
+        },
+        {
+          "name": "rise",
+          "unit": "m",
+          "expression": "5.18*sin(theta)"
+        },
+        {
+          "name": "tipX",
+          "unit": "m",
+          "expression": "-2.6+5.18*cos(theta)"
+        },
+        {
+          "name": "gap",
+          "unit": "m",
+          "expression": "rise-water"
+        }
+      ],
+      "bindings": [
+        {
+          "id": "leaf",
+          "path": "rotation.2",
+          "expression": "theta"
+        },
+        {
+          "id": "channel",
+          "path": "geometry.size.1",
+          "expression": "water+1.65"
+        },
+        {
+          "id": "channel",
+          "path": "position.1",
+          "expression": "(water-1.65)/2"
+        },
+        {
+          "id": "levelTag",
+          "path": "geometry.anchor.point.1",
+          "expression": "(water+1.65)/2"
+        },
+        {
+          "id": "drop",
+          "path": "geometry.points.0.0",
+          "expression": "tipX"
+        },
+        {
+          "id": "drop",
+          "path": "geometry.points.1.0",
+          "expression": "tipX"
+        },
+        {
+          "id": "drop",
+          "path": "geometry.points.0.1",
+          "expression": "rise"
+        },
+        {
+          "id": "drop",
+          "path": "geometry.points.1.1",
+          "expression": "water"
+        },
+        {
+          "id": "pivot",
+          "path": "geometry.text",
+          "expression": "angle",
+          "prefix": "Deck  ",
+          "suffix": "°",
+          "digits": 1
+        },
+        {
+          "id": "levelTag",
+          "path": "geometry.text",
+          "expression": "water",
+          "prefix": "Water  ",
+          "suffix": " m",
+          "digits": 2
+        },
+        {
+          "id": "tip",
+          "path": "geometry.text",
+          "expression": "gap",
+          "prefix": "Tip to water  ",
+          "suffix": " m",
+          "digits": 2
+        }
+      ]
+    }
+  },
+  {
+    "op": "cue_capture",
+    "id": "start",
+    "label": "Closed",
+    "durationMs": 100
+  },
+  {
+    "op": "set",
+    "name": "angle",
+    "value": 24
+  },
+  {
+    "op": "set",
+    "name": "water",
+    "value": -0.85
+  },
+  {
+    "op": "cue_capture",
+    "id": "end",
+    "label": "Lower partway",
+    "durationMs": 6000,
+    "inputTracks": [
+      {
+        "name": "angle",
+        "keys": [
+          {
+            "at": 0.2,
+            "value": 0
+          },
+          {
+            "at": 0.5,
+            "value": 42
+          },
+          {
+            "at": 0.7,
+            "value": 42
+          }
+        ],
+        "easing": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "water",
+        "keys": [
+          {
+            "at": 0.2,
+            "value": -1
+          },
+          {
+            "at": 0.5,
+            "value": -1
+          },
+          {
+            "at": 0.7,
+            "value": -0.5
+          }
+        ],
+        "easing": [
+          0,
+          1
+        ]
+      }
+    ]
+  }
+]

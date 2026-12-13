@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2023"],
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": "build/node",
+    "rootDir": "."
+  },
+  "include": ["src/desktop", "src/shared", "src/runtime", "tests/*.ts"]
+}

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#11161b" />
+    <link rel="stylesheet" href="/src/renderer/studio.css" />
+    <title>AXIOM Scene Studio</title>
+  </head>
+  <body>
+    <div class="studio" id="studio" data-timeline-mode="edit">
+      <header class="studio-header">
+        <h1 class="studio-brand"><span>AXIOM</span> Scene Studio</h1>
+        <form id="studio-title-form" class="studio-title-form">
+          <label class="sr-only" for="studio-title">Scene title</label>
+          <input id="studio-title" type="text" maxlength="80" placeholder="Untitled scene" spellcheck="false" required />
+        </form>
+        <div class="header-actions">
+          <button id="studio-undo" type="button" title="Undo (Ctrl+Z)">Undo</button>
+          <button id="studio-redo" type="button" title="Redo (Ctrl+Shift+Z)">Redo</button>
+          <button id="studio-command-toggle" class="command-toggle" type="button" aria-haspopup="dialog" title="Open commands (backtick)">Commands <kbd>&#96;</kbd></button>
+        </div>
+      </header>
+
+      <main class="studio-layout">
+        <aside class="studio-panel studio-library" aria-label="Scene objects">
+          <section class="studio-section">
+            <h2>Primitives</h2>
+            <div class="studio-primitives">
+              <button type="button" data-primitive="box"><span aria-hidden="true" class="primitive-shape box"></span>Box</button>
+              <button type="button" data-primitive="cylinder"><span aria-hidden="true" class="primitive-shape cylinder"></span>Cylinder</button>
+              <button type="button" data-primitive="tube"><span aria-hidden="true" class="primitive-shape tube"></span>Tube</button>
+              <button type="button" data-primitive="arrow"><span aria-hidden="true" class="primitive-shape arrow">↗</span>Arrow</button>
+              <button type="button" data-primitive="polyline"><span aria-hidden="true" class="primitive-shape polyline">⌁</span>Polyline</button>
+              <button type="button" data-primitive="note"><span aria-hidden="true" class="primitive-shape note">T</span>Note</button>
+              <button type="button" data-primitive="profile"><span aria-hidden="true" class="primitive-shape profile"></span>Profile</button>
+              <button type="button" data-primitive="dimension"><span aria-hidden="true" class="primitive-shape dimension">↔</span>Dimension</button>
+            </div>
+          </section>
+          <section class="studio-section object-section">
+            <div class="studio-object-heading">
+              <h2>Objects</h2>
+              <button id="studio-group" type="button" aria-describedby="studio-group-help" disabled>Group marked</button>
+            </div>
+            <p id="studio-objects-empty" class="muted empty-objects">No objects yet</p>
+            <p id="studio-group-help" class="studio-field-help" hidden>Mark two or more siblings to group them.</p>
+            <ul id="studio-object-list" class="studio-object-list"></ul>
+          </section>
+        </aside>
+
+        <section class="studio-viewport" aria-label="Scene viewport">
+          <div class="studio-views">
+            <div class="studio-view">
+              <canvas id="studio-canvas" aria-label="Interactive 3D scene"></canvas>
+              <div id="studio-labels" class="studio-labels"></div>
+              <p id="studio-viewport-empty" class="studio-viewport-message">Add a primitive to begin.</p>
+              <p id="studio-webgl-error" class="studio-viewport-message" role="status" hidden>3D preview requires WebGL. You can still edit the scene.</p>
+              <p id="studio-compare-first-label" class="studio-compare-caption" hidden></p>
+            </div>
+            <div id="studio-compare-view" class="studio-view studio-compare-view" hidden>
+              <canvas id="studio-compare-canvas" aria-label="Last cue 3D view"></canvas>
+              <div id="studio-compare-labels" class="studio-labels"></div>
+              <p id="studio-compare-error" class="studio-viewport-message" role="status" hidden>3D comparison requires another WebGL context.</p>
+              <p id="studio-compare-last-label" class="studio-compare-caption"></p>
+            </div>
+          </div>
+          <div class="studio-viewport-toolbar">
+            <span id="studio-frame-label">Frame selection</span>
+            <div class="studio-frames" role="group" aria-labelledby="studio-frame-label">
+              <button type="button" data-frame="iso" title="Isometric">Iso</button>
+              <button type="button" data-frame="front">Front</button>
+              <button type="button" data-frame="top">Top</button>
+              <button type="button" data-frame="right">Right</button>
+            </div>
+          </div>
+          <div id="studio-isolation" class="studio-isolation" hidden>
+            <span id="studio-isolation-label"></span>
+            <button id="studio-clear-isolation" type="button">Show all</button>
+          </div>
+          <p class="studio-orbit-help">Drag to orbit · Scroll to zoom</p>
+        </section>
+
+        <aside class="studio-panel studio-properties" aria-label="Object properties">
+          <section class="studio-section" id="studio-parameters" hidden>
+            <h2>Parameters</h2>
+            <form id="parameter-form" class="studio-form"></form>
+            <div id="parameter-results" aria-live="polite"></div>
+          </section>
+          <div class="studio-section studio-inspector-empty" id="studio-inspector-empty">
+            <h2>Inspector</h2>
+            <p class="muted">Select an object to edit it.</p>
+          </div>
+          <div id="studio-inspector" hidden>
+            <section class="studio-section">
+              <div class="studio-inspector-header">
+                <div>
+                  <p class="studio-object-kind" id="studio-object-kind"></p>
+                  <h2 id="studio-object-name"></h2>
+                </div>
+                <button id="studio-remove" type="button" class="quiet-button" title="Remove selected object">Remove</button>
+              </div>
+              <div class="studio-object-actions">
+                <button id="studio-duplicate" type="button">Duplicate</button>
+                <button id="studio-isolate" type="button">Isolate</button>
+                <button id="studio-ungroup" type="button" hidden>Ungroup</button>
+              </div>
+              <form id="studio-style-form" class="studio-form">
+                <label class="field-label" for="studio-object-label">Label
+                  <input id="studio-object-label" type="text" maxlength="80" required />
+                </label>
+                <div class="studio-style-fields">
+                  <label class="field-label" for="studio-color">Color<input id="studio-color" type="color" value="#5bbdc2" /></label>
+                  <label class="field-label" for="studio-opacity">Opacity<input id="studio-opacity" type="number" min="0.05" max="1" step="any" value="1" required /></label>
+                  <label class="studio-visibility" for="studio-visible"><input id="studio-visible" type="checkbox" checked />Visible</label>
+                </div>
+                <label class="field-label" for="studio-finish">Surface finish<select id="studio-finish"></select></label>
+                <label class="field-label" id="studio-note-field" for="studio-note-text" hidden>Annotation text
+                  <input id="studio-note-text" type="text" maxlength="180" />
+                </label>
+                <fieldset id="studio-note-anchor" class="studio-dimension-endpoint" hidden>
+                  <legend>Annotation anchor</legend>
+                  <label class="field-label" for="studio-note-anchor-object">Attach to
+                    <select id="studio-note-anchor-object"><option value="">No attachment</option></select>
+                  </label>
+                  <div id="studio-note-anchor-point" class="axis-fields" role="group" aria-label="Anchor coordinates in metres, local to the object" hidden>
+                    <label for="studio-note-anchor-x">X<input id="studio-note-anchor-x" type="number" min="-1000" max="1000" step="any" /></label>
+                    <label for="studio-note-anchor-y">Y<input id="studio-note-anchor-y" type="number" min="-1000" max="1000" step="any" /></label>
+                    <label for="studio-note-anchor-z">Z<input id="studio-note-anchor-z" type="number" min="-1000" max="1000" step="any" /></label>
+                  </div>
+                </fieldset>
+                <button id="studio-style-apply" type="submit" class="secondary-action">Apply appearance</button>
+              </form>
+            </section>
+
+            <section id="studio-transform-section" class="studio-section">
+              <h2>Transform</h2>
+              <form id="studio-transform-form" class="studio-form">
+                <fieldset>
+                  <legend>Position (local)</legend>
+                  <div class="axis-fields">
+                    <label for="studio-position-x">X<input id="studio-position-x" type="number" step="any" required /></label>
+                    <label for="studio-position-y">Y<input id="studio-position-y" type="number" step="any" required /></label>
+                    <label for="studio-position-z">Z<input id="studio-position-z" type="number" step="any" required /></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Rotation (local degrees)</legend>
+                  <div class="axis-fields">
+                    <label for="studio-rotation-x">X<input id="studio-rotation-x" type="number" step="any" required /></label>
+                    <label for="studio-rotation-y">Y<input id="studio-rotation-y" type="number" step="any" required /></label>
+                    <label for="studio-rotation-z">Z<input id="studio-rotation-z" type="number" step="any" required /></label>
+                  </div>
+                </fieldset>
+                <button id="studio-transform-apply" type="submit" class="secondary-action">Apply transform</button>
+              </form>
+            </section>
+
+            <section id="studio-dimensions-section" class="studio-section" hidden>
+              <h2>Dimensions</h2>
+              <form id="studio-geometry-form" class="studio-form">
+                <div class="axis-fields">
+                  <label for="studio-dimension-0"><span id="studio-dimension-label-0"></span><input id="studio-dimension-0" type="number" step="any" required /></label>
+                  <label for="studio-dimension-1"><span id="studio-dimension-label-1"></span><input id="studio-dimension-1" type="number" step="any" required /></label>
+                  <label for="studio-dimension-2"><span id="studio-dimension-label-2"></span><input id="studio-dimension-2" type="number" step="any" required /></label>
+                </div>
+                <button id="studio-geometry-apply" type="submit" class="secondary-action">Apply dimensions</button>
+              </form>
+            </section>
+
+            <section id="studio-profile-section" class="studio-section" hidden>
+              <h2>Profile outline</h2>
+              <form id="studio-profile-form" class="studio-form">
+                <p class="studio-field-help" id="studio-profile-help">Enter one X, Y pair per line. The final point connects back to the first.</p>
+                <label class="field-label" for="studio-profile-outline">Outline (m)
+                  <textarea id="studio-profile-outline" rows="6" spellcheck="false" aria-describedby="studio-profile-help" required></textarea>
+                </label>
+                <label class="field-label" for="studio-profile-holes">Holes (m), optional
+                  <textarea id="studio-profile-holes" rows="4" spellcheck="false" aria-describedby="studio-profile-holes-help"></textarea>
+                </label>
+                <p id="studio-profile-holes-help" class="studio-field-help">Enter one X, Y pair per line. Separate holes with a blank line.</p>
+                <label class="field-label" for="studio-profile-length">Extrusion length along local Z (m)
+                  <input id="studio-profile-length" type="number" min="0.005" max="100" step="any" required />
+                </label>
+                <button id="studio-profile-apply" type="submit" class="secondary-action">Apply profile</button>
+              </form>
+            </section>
+
+            <section id="studio-dimension-section" class="studio-section" hidden>
+              <div class="studio-measurement-readout">
+                <h2>Length</h2>
+                <output id="studio-dimension-length" aria-label="Measured length" aria-live="polite"></output>
+              </div>
+              <form id="studio-dimension-form" class="studio-form">
+                <p class="studio-field-help">Enter coordinates in metres in the selected space.</p>
+                <fieldset class="studio-dimension-endpoint">
+                  <legend>From</legend>
+                  <label class="field-label" for="studio-dimension-from-kind">Coordinate space
+                    <select id="studio-dimension-from-kind"><option value="world">World</option><option value="object">Object local</option></select>
+                  </label>
+                  <label class="field-label" id="studio-dimension-from-object-field" for="studio-dimension-from-object" hidden>Object
+                    <select id="studio-dimension-from-object" required></select>
+                  </label>
+                  <div class="axis-fields">
+                    <label for="studio-dimension-from-x">X<input id="studio-dimension-from-x" type="number" min="-1000" max="1000" step="any" required /></label>
+                    <label for="studio-dimension-from-y">Y<input id="studio-dimension-from-y" type="number" min="-1000" max="1000" step="any" required /></label>
+                    <label for="studio-dimension-from-z">Z<input id="studio-dimension-from-z" type="number" min="-1000" max="1000" step="any" required /></label>
+                  </div>
+                </fieldset>
+                <fieldset class="studio-dimension-endpoint">
+                  <legend>To</legend>
+                  <label class="field-label" for="studio-dimension-to-kind">Coordinate space
+                    <select id="studio-dimension-to-kind"><option value="world">World</option><option value="object">Object local</option></select>
+                  </label>
+                  <label class="field-label" id="studio-dimension-to-object-field" for="studio-dimension-to-object" hidden>Object
+                    <select id="studio-dimension-to-object" required></select>
+                  </label>
+                  <div class="axis-fields">
+                    <label for="studio-dimension-to-x">X<input id="studio-dimension-to-x" type="number" min="-1000" max="1000" step="any" required /></label>
+                    <label for="studio-dimension-to-y">Y<input id="studio-dimension-to-y" type="number" min="-1000" max="1000" step="any" required /></label>
+                    <label for="studio-dimension-to-z">Z<input id="studio-dimension-to-z" type="number" min="-1000" max="1000" step="any" required /></label>
+                  </div>
+                </fieldset>
+                <button id="studio-dimension-apply" type="submit" class="secondary-action">Apply endpoints</button>
+              </form>
+            </section>
+
+            <section id="studio-cut-section" class="studio-section">
+              <h2>Section cut</h2>
+              <form id="studio-cut-form" class="studio-form">
+                <div class="studio-cut-fields">
+                  <label class="field-label" for="studio-cut-axis">Plane normal
+                    <select id="studio-cut-axis">
+                      <option value="x">X</option><option value="y">Y</option><option value="z">Z</option>
+                      <option value="custom">Custom</option>
+                    </select>
+                  </label>
+                  <label class="field-label" for="studio-cut-offset">Offset (m) <input id="studio-cut-offset" type="number" step="any" value="0" required /></label>
+                  <label class="field-label" for="studio-cut-keep">Keep
+                    <select id="studio-cut-keep"><option value="positive">Positive</option><option value="negative">Negative</option></select>
+                  </label>
+                </div>
+                <fieldset id="studio-cut-normal-fields" hidden>
+                  <legend>Custom local normal</legend>
+                  <div class="axis-fields">
+                    <label for="studio-cut-normal-x">X<input id="studio-cut-normal-x" type="number" step="any" value="0" disabled required /></label>
+                    <label for="studio-cut-normal-y">Y<input id="studio-cut-normal-y" type="number" step="any" value="0" disabled required /></label>
+                    <label for="studio-cut-normal-z">Z<input id="studio-cut-normal-z" type="number" step="any" value="1" disabled required /></label>
+                  </div>
+                  <p class="studio-field-help">The offset is measured along the unit normal.</p>
+                </fieldset>
+                <div class="section-actions">
+                  <button id="studio-cut-apply" type="submit" class="secondary-action">Apply cut</button>
+                  <button id="studio-cut-remove" type="button" class="quiet-button">Clear cut</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </aside>
+      </main>
+
+      <section class="studio-timeline" aria-labelledby="studio-timeline-heading">
+        <div class="studio-timeline-header">
+          <h2 id="studio-timeline-heading">Timeline</h2>
+          <p id="studio-timeline-state" role="status" hidden></p>
+          <button id="studio-timeline-edit" type="button" hidden>Return to edit</button>
+        </div>
+        <div class="studio-timeline-tools">
+          <form id="studio-cue-form" class="studio-cue-form">
+            <label class="sr-only" for="studio-cue-name">Cue name</label>
+            <input id="studio-cue-name" type="text" maxlength="80" placeholder="Cue name" />
+            <label class="studio-cue-duration" for="studio-cue-duration">
+              <span>Travel (ms)</span>
+              <input id="studio-cue-duration" type="number" min="100" max="15000" step="1" value="1000" required />
+            </label>
+            <button id="studio-cue-capture" type="submit" disabled>Capture</button>
+          </form>
+          <div class="studio-playback" role="group" aria-label="Timeline playback">
+            <button id="studio-timeline-play" type="button" disabled>Play</button>
+            <button id="studio-timeline-replay" type="button" disabled>Replay</button>
+            <label class="sr-only" for="studio-timeline-speed">Playback speed</label>
+            <select id="studio-timeline-speed" aria-label="Playback speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+            </select>
+            <button id="studio-timeline-compare" type="button" aria-pressed="false" disabled>Compare</button>
+          </div>
+          <div class="studio-scrub">
+            <label class="sr-only" for="studio-timeline-scrub">Timeline position</label>
+            <input id="studio-timeline-scrub" type="range" min="0" max="0" step="1" value="0" disabled />
+            <span id="studio-timeline-time">0.00 / 0.00 s</span>
+          </div>
+        </div>
+        <ul id="studio-cue-list" class="studio-cue-list" aria-label="Captured cues"></ul>
+      </section>
+
+      <footer class="studio-footer">
+        <p id="studio-status" role="status" aria-live="polite">Loading scene…</p>
+        <span id="studio-revision" class="studio-revision"></span>
+      </footer>
+    </div>
+
+    <dialog id="studio-command-panel" class="studio-command" aria-labelledby="studio-command-heading">
+      <form id="studio-command-form">
+        <div class="studio-command-header">
+          <div>
+            <h2 id="studio-command-heading">Scene commands</h2>
+            <p id="studio-command-help">Enter one JSON command or an array to apply as one change.</p>
+          </div>
+          <button id="studio-command-close" type="button" class="quiet-button">Close <kbd>Esc</kbd></button>
+        </div>
+        <textarea id="studio-command-input" rows="10" spellcheck="false" aria-label="Scene command JSON" aria-describedby="studio-command-help" placeholder='[{"op":"title","title":"My scene"}]' required></textarea>
+        <div class="studio-command-footer">
+          <p id="studio-command-error" role="alert"></p>
+          <button id="studio-command-run" class="primary-action" type="submit">Apply commands <kbd>Ctrl + Enter</kbd></button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/renderer/studio-main.ts"></script>
+  </body>
+</html>

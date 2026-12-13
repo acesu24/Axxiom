@@ -1,0 +1,26 @@
+[
+  {
+    "id": "MSTE1",
+    "question": "I lost 30 seconds to waiting. Keep the total at six minutes and show where that time went."
+  },
+  {
+    "id": "MSTE2",
+    "question": "Keep the material but spread it to a radius of 2.7 m. Does the height just scale inversely?"
+  },
+  {
+    "id": "HGE1",
+    "question": "Why is hydraulic radius different from hydraulic depth? Show both on this cross section."
+  },
+  {
+    "id": "HGE2",
+    "question": "If only 70 percent reaches the outlet, separate the runoff and the losses visually."
+  },
+  {
+    "id": "PSAD1",
+    "question": "Keep the forces but halve their separation. Show how the turning effect changes."
+  },
+  {
+    "id": "PSAD2",
+    "question": "Cut the area in half. Compare both extensions against the same unloaded length."
+  }
+]

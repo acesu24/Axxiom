@@ -1,0 +1,88 @@
+[
+{"op":"clear"},
+{"op":"title","title":"Hydrostatic pressure · vertical face"},
+{"op":"camera","camera":{"eye":[0,0,12],"target":[0,0,0]}},
+{"op":"add","object":{"id":"layer","label":"layer","position":[-2,0,0],"geometry":{"kind":"box","size":[2,3,0.5]},"finish":"water","opacity":0.68}},
+{"op":"add","object":{"id":"distribution","label":"distribution","position":[-1,-2.5,0],"geometry":{"kind":"polyline","points":[[0,0,0],[1,0,0],[0,3,0],[0,0,0]]}}},
+{"op":"add","object":{"id":"pressure1","label":"pressure1","position":[-1,0,0],"geometry":{"kind":"arrow","vector":[1,0,0]}}},
+{"op":"add","object":{"id":"pressure2","label":"pressure2","position":[-1,0,0],"geometry":{"kind":"arrow","vector":[1,0,0]}}},
+{"op":"add","object":{"id":"pressure3","label":"pressure3","position":[-1,0,0],"geometry":{"kind":"arrow","vector":[1,0,0]}}},
+{"op":"add","object":{"id":"pressure4","label":"pressure4","position":[-1,0,0],"geometry":{"kind":"arrow","vector":[1,0,0]}}},
+{"op":"add","object":{"id":"pressure5","label":"pressure5","position":[-1,0,0],"geometry":{"kind":"arrow","vector":[1,0,0]}}},
+{"op":"add","object":{"id":"resultant","label":"resultant","position":[-1,-1.5,0.12],"geometry":{"kind":"arrow","vector":[1,0,0]},"color":"#ffba45"}},
+{"op":"add","object":{"id":"total","label":"total","geometry":{"kind":"note","text":"Resultant ","anchor":{"kind":"object","id":"resultant","point":[0,0,0]}}}},
+{"op":"add","object":{"id":"centroid","label":"centroid","geometry":{"kind":"note","text":"Above base ","anchor":{"kind":"object","id":"resultant","point":[0,0,0]}}}},
+{
+  "op": "model",
+  "model": {
+    "inputs": [
+      {
+        "name": "H",
+        "value": 3,
+        "unit": "m",
+        "min": 1,
+        "max": 5
+      },
+      {
+        "name": "gamma",
+        "value": 9.81,
+        "unit": "kN/m³",
+        "min": 5,
+        "max": 22
+      }
+    ],
+    "formulas": [
+      {
+        "name": "p",
+        "expression": "gamma*H",
+        "unit": "kPa"
+      },
+      {
+        "name": "F",
+        "expression": "p*H/2",
+        "unit": "kN/m"
+      },
+      {
+        "name": "yc",
+        "expression": "H/3",
+        "unit": "m"
+      }
+    ],
+    "bindings": [
+      {"id":"layer","path":"position.1","expression":"H/2-2.5"},
+      {"id":"layer","path":"geometry.size.1","expression":"H"},
+      {"id":"distribution","path":"geometry.points.1.0","expression":"p*.04"},
+      {"id":"distribution","path":"geometry.points.2.1","expression":"H"},
+      {"id":"pressure1","path":"position.1","expression":"H*(5-1)/5-2.5"},
+      {"id":"pressure1","path":"geometry.vector.0","expression":"p*.04*1/5"},
+      {"id":"pressure2","path":"position.1","expression":"H*(5-2)/5-2.5"},
+      {"id":"pressure2","path":"geometry.vector.0","expression":"p*.04*2/5"},
+      {"id":"pressure3","path":"position.1","expression":"H*(5-3)/5-2.5"},
+      {"id":"pressure3","path":"geometry.vector.0","expression":"p*.04*3/5"},
+      {"id":"pressure4","path":"position.1","expression":"H*(5-4)/5-2.5"},
+      {"id":"pressure4","path":"geometry.vector.0","expression":"p*.04*4/5"},
+      {"id":"pressure5","path":"position.1","expression":"H*(5-5)/5-2.5"},
+      {"id":"pressure5","path":"geometry.vector.0","expression":"p*.04*5/5"},
+      {"id":"resultant","path":"geometry.vector.0","expression":"F*.03"},
+      {"id":"resultant","path":"position.1","expression":"yc-2.5"},
+      {
+        "id": "total",
+        "path": "geometry.text",
+        "expression": "F",
+        "digits": 3,
+        "prefix": "Resultant ",
+        "suffix": " kN/m"
+      },
+      {
+        "id": "centroid",
+        "path": "geometry.text",
+        "expression": "yc",
+        "digits": 3,
+        "prefix": "Above base ",
+        "suffix": " m"
+      },
+      {"id":"total","path":"geometry.anchor.point.0","expression":"F*.03"}
+    ]
+  }
+}
+]

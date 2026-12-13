@@ -1,0 +1,4 @@
+[
+  {"op":"explore","explore":{"name":"D","step":0.01,"label":"Outlet diameter","handle":{"id":"diameter","end":"to"}}},
+  {"op":"explore","explore":{"name":"angle","step":1,"label":"Deck angle","handle":{"id":"leaf","point":[5.18,0,0]}}}
+]

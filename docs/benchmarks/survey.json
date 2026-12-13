@@ -1,0 +1,58 @@
+[
+{"op":"clear"},
+{"op":"title","title":"End-to-end grade and slope distance"},
+{"op":"camera","camera":{"eye":[0,0,12],"target":[0,0,0]}},
+{"op":"add","object":{"id":"terrain","label":"terrain","position":[-4,0,0],"geometry":{"kind":"polyline","points":[[0,0,0],[3,0.4,0],[6,1,0]]}}},
+{"op":"add","object":{"id":"distance","label":"distance","position":[0,0,0],"geometry":{"kind":"dimension","from":{"kind":"world","point":[-4,0,0]},"to":{"kind":"world","point":[2,1,0]}}}},
+{"op":"add","object":{"id":"grade","label":"grade","geometry":{"kind":"note","text":"End-to-end grade ","anchor":{"kind":"object","id":"terrain","point":[0,0,0]}}}},
+{
+  "op": "model",
+  "model": {
+    "inputs": [
+      {
+        "name": "rise",
+        "value": 1,
+        "unit": "m",
+        "min": -2.5,
+        "max": 2.5
+      },
+      {
+        "name": "run",
+        "value": 6,
+        "unit": "m",
+        "min": 2,
+        "max": 8
+      }
+    ],
+    "formulas": [
+      {
+        "name": "slope",
+        "expression": "100*rise/run",
+        "unit": "%"
+      },
+      {
+        "name": "length",
+        "expression": "hypot(run,rise)",
+        "unit": "m"
+      }
+    ],
+    "bindings": [
+      {"id":"terrain","path":"geometry.points.1.0","expression":"run/2"},
+      {"id":"terrain","path":"geometry.points.2.0","expression":"run"},
+      {"id":"terrain","path":"geometry.points.2.1","expression":"rise"},
+      {"id":"distance","path":"geometry.to.point.0","expression":"run-4"},
+      {"id":"distance","path":"geometry.to.point.1","expression":"rise"},
+      {
+        "id": "grade",
+        "path": "geometry.text",
+        "expression": "slope",
+        "digits": 3,
+        "prefix": "End-to-end grade ",
+        "suffix": "%"
+      },
+      {"id":"grade","path":"geometry.anchor.point.0","expression":"run"},
+      {"id":"grade","path":"geometry.anchor.point.1","expression":"rise"}
+    ]
+  }
+}
+]

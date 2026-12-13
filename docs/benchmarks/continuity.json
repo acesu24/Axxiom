@@ -1,0 +1,90 @@
+[
+{"op":"clear"},
+{"op":"title","title":"Constant discharge · variable diameter"},
+{"op":"camera","camera":{"eye":[0.2,1.2,10],"target":[0,0,0]}},
+{"op":"add","object":{"id":"wall","label":"wall","geometry":{"kind":"sweep","stations":[{"center":[-4,0.6,0],"radius":0.87,"bore":0.75},{"center":[-2.5,0.6,0],"radius":0.87,"bore":0.75},{"center":[-0.75,0.6,0],"radius":0.72,"bore":0.6},{"center":[1,0.6,0],"radius":0.72,"bore":0.6}]},"finish":"steel","cut":{"axis":"z","offset":0,"keep":"negative"},"opacity":1}},
+{"op":"add","object":{"id":"water","label":"water","geometry":{"kind":"sweep","stations":[{"center":[-4,0.6,0],"radius":0.75},{"center":[-2.5,0.6,0],"radius":0.75},{"center":[-0.75,0.6,0],"radius":0.6},{"center":[1,0.6,0],"radius":0.6}]},"finish":"water","cut":{"axis":"z","offset":0,"keep":"negative"},"opacity":0.68}},
+{"op":"add","object":{"id":"arrow","label":"Mean outlet velocity","geometry":{"kind":"arrow","vector":[1,0,0]},"position":[-0.65,0.6,0.14],"color":"#ffbb44","finish":"signal"}},
+{"op":"add","object":{"id":"diameter","label":"Outlet diameter","geometry":{"kind":"dimension","from":{"kind":"world","point":[1.25,0,0]},"to":{"kind":"world","point":[1.25,1.2,0]}},"color":"#ffd68e"}},
+{"op":"add","object":{"id":"area","label":"area","geometry":{"kind":"note","text":"area","anchor":{"kind":"object","id":"water","point":[-0.67,0,0]}}}},
+{"op":"add","object":{"id":"speed","label":"speed","geometry":{"kind":"note","text":"speed","anchor":{"kind":"object","id":"arrow","point":[0,0,0]}}}},
+{"op":"add","object":{"id":"chart","label":"Velocity vs discharge","geometry":{"kind":"plot","width":2,"height":2,"x":{"label":"Q","unit":"m³/s","min":0,"max":0.4},"y":{"label":"V","unit":"m/s","min":0,"max":1.6},"points":[[0,0],[0.4,1]]},"position":[2.15,-1.55,0]}},
+{"op":"add","object":{"id":"inlet","label":"inlet tracers","color":"#65ffff","opacity":0.9,"geometry":{"kind":"generated","args":[0.75],"recipe":{"type":"particles","size":0.046,"count":66,"xyz":["-4+1.5*u",".6+.91*a*(2*v-1)",".025"],"drift":{"axis":"x","from":-4,"to":-2.5,"speed":0.35}}}}},
+{"op":"add","object":{"id":"outlet","label":"outlet tracers","color":"#65ffff","opacity":0.9,"geometry":{"kind":"generated","args":[0.6],"recipe":{"type":"particles","size":0.046,"count":66,"xyz":["-0.75+1.75*u",".6+.91*a*(2*v-1)",".025"],"drift":{"axis":"x","from":-0.75,"to":1,"speed":0.35}}}}},
+{"op":"add","object":{"id":"upstream","label":"Mean inlet velocity","geometry":{"kind":"arrow","vector":[1,0,0]},"position":[-3.4,0.6,0.14],"color":"#ffbb44","finish":"signal"}},
+{"op":"add","object":{"id":"entrance","label":"Inlet diameter","color":"#ffd68e","geometry":{"kind":"dimension","from":{"kind":"world","point":[-4.25,-0.15,0]},"to":{"kind":"world","point":[-4.25,1.35,0]}}}},
+{
+  "op": "model",
+  "model": {
+    "checks": [{"name":"flow","left":[{"product":["A","V"]}],"right":{"quantity":"Q"}},{"name":"bore","left":[{"lengthOf":"diameter"}],"right":{"quantity":"D"}}],
+    "inputs": [
+      {
+        "name": "D",
+        "unit": "m",
+        "min": 0.6,
+        "max": 1.2,
+        "value": 1.2
+      },
+      {
+        "name": "Q",
+        "unit": "m³/s",
+        "min": 0.1,
+        "max": 0.4,
+        "value": 0.4
+      }
+    ],
+    "formulas": [
+      {
+        "name": "V",
+        "expression": "Q/A",
+        "unit": "m/s"
+      },
+      {
+        "name": "A",
+        "expression": "pi*D^2/4",
+        "unit": "m²"
+      },
+      {
+        "name": "Vin",
+        "expression": "Q/(pi*.75^2)",
+        "unit": "m/s"
+      }
+    ],
+    "bindings": [
+      {"id":"wall","path":"geometry.stations.2.radius","expression":"D/2+0.12"},
+      {"id":"wall","path":"geometry.stations.2.bore","expression":"D/2"},
+      {"id":"wall","path":"geometry.stations.3.radius","expression":"D/2+0.12"},
+      {"id":"wall","path":"geometry.stations.3.bore","expression":"D/2"},
+      {"id":"water","path":"geometry.stations.2.radius","expression":"D/2"},
+      {"id":"water","path":"geometry.stations.3.radius","expression":"D/2"},
+      {"id":"arrow","path":"geometry.vector.0","expression":"V*0.95"},
+      {"id":"diameter","path":"geometry.from.point.1","expression":".6-D/2"},
+      {"id":"diameter","path":"geometry.to.point.1","expression":".6+D/2"},
+      {
+        "id": "area",
+        "path": "geometry.text",
+        "expression": "A",
+        "prefix": "Area  ",
+        "suffix": " m²",
+        "digits": 3
+      },
+      {
+        "id": "speed",
+        "path": "geometry.text",
+        "expression": "V",
+        "prefix": "Speed  ",
+        "suffix": " m/s",
+        "digits": 3
+      },
+      {"id":"chart","path":"geometry.points.1.1","expression":"V"},
+      {"id":"chart","path":"geometry.points.1.0","expression":"Q"},
+      {"id":"inlet","path":"geometry.recipe.drift.speed","expression":"Vin"},
+      {"id":"outlet","path":"geometry.recipe.drift.speed","expression":"V"},
+      {"id":"outlet","path":"geometry.args.0","expression":"D/2"},
+      {"id":"area","path":"geometry.anchor.point.1","expression":".6+D/2"},
+      {"id":"speed","path":"geometry.anchor.point.0","expression":"V*.95"},
+      {"id":"upstream","path":"geometry.vector.0","expression":"Vin*.95"}
+    ]
+  }
+}
+]

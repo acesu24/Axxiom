@@ -1,0 +1,6 @@
+[
+  {"op":"cue_capture","id":"wide","label":"Original outlet","durationMs":100},
+  {"op":"set","name":"D","value":0.6},
+  {"op":"detail","detail":{"id":"section","title":"Outlet area","reference":"wide","quantity":"A","mode":"overlay"}},
+  {"op":"inspect","targets":["section","arrow","diameter"]}
+]

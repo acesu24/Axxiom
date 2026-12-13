@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#060b13" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <link rel="stylesheet" href="/src/renderer/styles.css" />
+    <title>AXIOM | Spatial Learning</title>
+  </head>
+  <body>
+    <div id="app" class="experience" data-mode="idle">
+      <canvas id="horizon" aria-hidden="true"></canvas>
+      <canvas id="world" aria-hidden="true"></canvas>
+      <div id="study-stage" class="study-stage" hidden>
+        <canvas id="study-world" role="img" aria-label="Interactive 3D lesson"></canvas>
+        <div id="study-labels" class="study-labels"></div>
+        <div id="study-fallback" class="study-fallback" hidden>
+          <p>The 3D view is unavailable. The scene notes are below.</p>
+          <ul id="study-notes"></ul>
+        </div>
+      </div>
+      <div id="spatial-fallback" class="fallback" aria-hidden="true" hidden>
+        <div class="fallback-aperture"></div>
+        <div id="fallback-diagram" class="fallback-diagram">
+          <div class="fallback-section"></div>
+          <div id="fallback-centroid" class="fallback-axis centroid"><span>Centroidal axis</span></div>
+          <div id="fallback-offset" class="fallback-axis offset"><span>Parallel axis</span></div>
+        </div>
+      </div>
+      <div class="vignette" aria-hidden="true"></div>
+      <header class="identity">
+        <div class="wordmark" aria-label="Axiom">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          AXIOM
+        </div>
+        <div class="connection" id="provider-label" aria-live="polite"></div>
+      </header>
+      <div id="spatial-labels" class="spatial-labels" aria-hidden="true">
+        <span class="spatial-tag teal" data-spatial-label="centroid">CENTROIDAL AXIS</span>
+        <span class="spatial-tag amber" data-spatial-label="offset">PARALLEL AXIS</span>
+        <span class="spatial-tag dimension" data-spatial-label="distance"></span>
+      </div>
+      <main class="lesson" id="lesson" aria-labelledby="lesson-heading" hidden>
+        <div class="lesson-key" id="lesson-key"></div>
+        <h1 id="lesson-heading"></h1>
+        <p class="lesson-body" id="lesson-body"></p>
+        <p class="sr-only" id="geometry-summary"></p>
+        <div class="equation" id="equation" aria-label="Calculated second moment of area" hidden>
+          <div class="equation-formula"><span>I</span><sub>parallel</sub><span class="operator">=</span><span>I</span><sub>centroid</sub><span class="operator">+</span><span>Ad<sup>2</sup></span></div>
+          <div class="equation-values">
+            <span id="centroidal-value"></span>
+            <span aria-hidden="true">+</span>
+            <span id="transfer-value"></span>
+            <span aria-hidden="true">=</span>
+            <strong id="total-value"></strong>
+            <span class="unit">m⁴</span>
+          </div>
+        </div>
+        <div class="distance-control" id="distance-control" hidden>
+          <div class="distance-heading"><label for="axis-distance">Axis offset</label><output id="distance-value" for="axis-distance"></output></div>
+          <input id="axis-distance" type="range" min="-0.5" max="0.5" step="0.001" value="0" />
+        </div>
+        <p class="checkpoint" id="checkpoint" hidden></p>
+      </main>
+      <p id="study-reply" class="study-reply" aria-live="polite" hidden></p>
+      <div class="stage-status" id="stage-status" role="status" aria-live="polite"></div>
+      <footer class="controls">
+        <p class="orbit-hint" id="orbit-hint" hidden>Drag to orbit</p>
+        <button class="footer-button" id="stop" type="button" hidden><kbd>Esc</kbd><span>Interrupt</span></button>
+        <button class="footer-button" id="toggle-console" type="button" aria-expanded="false" aria-controls="console">
+          <kbd>&#96;</kbd><span>Ask AXIOM</span>
+        </button>
+      </footer>
+      <section class="console-shell" id="console" aria-label="AXIOM console" inert>
+        <form class="console-form" id="console-form">
+          <span class="command-glyph" aria-hidden="true">›</span>
+          <label class="sr-only" for="question">Ask AXIOM</label>
+          <input id="question" name="question" type="text" maxlength="2000" placeholder="Teach me the parallel axis theorem" autocomplete="off" spellcheck="false" />
+          <button type="submit" class="console-submit" aria-label="Send question"><span>Send</span><kbd>↵</kbd></button>
+          <button type="button" class="console-dismiss" id="dismiss-console" aria-label="Close console">×</button>
+        </form>
+      </section>
+      <p class="sr-only" id="announcement" aria-live="polite"></p>
+    </div>
+    <script type="module" src="/src/renderer/main.ts"></script>
+  </body>
+</html>

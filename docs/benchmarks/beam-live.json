@@ -1,0 +1,17 @@
+[
+  {"op":"clear"},
+  {"op":"title","title":"Moving load · simply supported beam"},
+  {"op":"camera","camera":{"eye":[0,0,10.8],"target":[0,0,0]}},
+  {"op":"add","object":{"id":"beam","label":"beam","geometry":{"kind":"box","size":[10.16,0.26,0.32]},"position":[0,1.85,0],"color":"#83a5b9","finish":"steel"}},
+  {"op":"add","object":{"id":"load","label":"load","geometry":{"kind":"arrow","vector":[0,-1,0]},"position":[0,3,0],"color":"#ffc16f"}},
+  {"op":"add","object":{"id":"left","label":"left","geometry":{"kind":"arrow","vector":[0,1,0]},"position":[-5,0.7,0],"color":"#76edff"}},
+  {"op":"add","object":{"id":"right","label":"right","geometry":{"kind":"arrow","vector":[0,1,0]},"position":[5,0.7,0],"color":"#76edff"}},
+  {"op":"add","object":{"id":"force","label":"force","geometry":{"kind":"note","text":"force","anchor":{"kind":"object","id":"load","point":[0,0,0]}},"color":"#ffc16f"}},
+  {"op":"add","object":{"id":"RA","label":"RA","geometry":{"kind":"note","text":"RA","anchor":{"kind":"object","id":"left","point":[0,0,0]}},"color":"#76edff"}},
+  {"op":"add","object":{"id":"RB","label":"RB","geometry":{"kind":"note","text":"RB","anchor":{"kind":"object","id":"right","point":[0,0,0]}},"color":"#76edff"}},
+  {"op":"add","object":{"id":"shear","label":"Shear","position":[-5,-1.18,0],"color":"#76edff","geometry":{"kind":"plot","width":10,"height":1.5,"x":{"label":"Station","unit":"m","min":0,"max":10},"y":{"label":"Shear","unit":"kN","min":-18,"max":18},"points":[[0,0],[10,0]]}}},
+  {"op":"add","object":{"id":"moment","label":"Moment","position":[-5,-3.58,0],"color":"#ffc16f","geometry":{"kind":"plot","width":10,"height":1.65,"x":{"label":"Station","unit":"m","min":0,"max":10},"y":{"label":"Moment","unit":"kN·m","min":0,"max":50},"points":[[0,0],[10,0]]}}},
+  {"op":"model","model":{"inputs":[{"name":"L","unit":"m","value":10},{"name":"P","unit":"kN","value":18,"min":6,"max":20},{"name":"a","unit":"m","value":4,"min":2,"max":8}],"formulas":[],"beam":{"span":"L","loads":[{"kind":"point","x":"a","force":"P"}],"shear":"shear","moment":"moment"},"bindings":[{"id":"load","path":"position.0","expression":"a-L/2"},{"id":"load","path":"position.1","expression":"2+P*.1"},{"id":"load","path":"geometry.vector.1","expression":"-P*.1"},{"id":"force","path":"geometry.text","expression":"P","prefix":"Load  ","suffix":" kN","digits":2},{"id":"left","path":"position.1","expression":"1.7-beamLeft*.1"},{"id":"left","path":"geometry.vector.1","expression":"beamLeft*.1"},{"id":"RA","path":"geometry.text","expression":"beamLeft","prefix":"A  ","suffix":" kN","digits":2},{"id":"right","path":"position.1","expression":"1.7-beamRight*.1"},{"id":"right","path":"geometry.vector.1","expression":"beamRight*.1"},{"id":"RB","path":"geometry.text","expression":"beamRight","prefix":"B  ","suffix":" kN","digits":2}],"checks":[{"name":"vertical","left":[{"quantity":"beamLeft"},{"quantity":"beamRight"}],"right":{"quantity":"P"}},{"name":"momentA","left":[{"product":["beamRight","L"]}],"right":{"product":["P","a"]}}]}},
+  {"op":"explore","explore":{"name":"a","label":"Load position","step":0.1,"handle":{"id":"load","point":[0,0,0]},"additional":[{"name":"P","label":"Load","step":1}]}},
+  {"op":"inspect","targets":["shear","moment"]}
+]

@@ -1,0 +1,4 @@
+[
+  {"op":"explore","explore":{"name":"D","step":0.01,"label":"Outlet diameter"}},
+  {"op":"inspect","targets":["section","arrow","diameter"]}
+]
