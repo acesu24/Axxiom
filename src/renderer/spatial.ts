@@ -4,6 +4,7 @@ import { makeSwarm } from "./swarm";
 import type { Cloud } from "./constellation";
 import * as THREE from "three";
 import type { SceneView } from "../shared/contracts";
+import type { AxiomTheme } from "./themes";
 
 const teal = 0x75f7e0;
 const amber = 0xffad74;
@@ -23,6 +24,34 @@ function randomFrom(seed: number): () => number {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+}
+
+// Each ribbon is a twisting sheet of particles. Its edges exchange places
+// twice per turn. Keep the center and escaping dust on the globe's lattice.
+const orbitCount=3100;
+function alayaPositions() {
+  const random=randomFrom(741);
+  const sites=new Float32Array(pointsCount*3);
+  for(let i=0;i<pointsCount;i++){
+    if(i<2*orbitCount){
+      const a=2*Math.PI*(i%orbitCount)/orbitCount;
+      const twist=2*a+(i<orbitCount?0:1.4);
+      const strand=(Math.floor(random()*11)-5)/5;
+      const width=i%11===0 ? .36 : .132;
+      const offset=width*strand;
+      const trace=i%5===0;
+      const radius=trace ? 1.32 : 1.32+.065*Math.cos(3*a)+offset*Math.cos(twist)+.024*(random()-.5);
+      sites.set([radius*Math.cos(a),radius*Math.sin(a),
+        trace ? 0 : .085*Math.sin(3*a)+offset*Math.sin(twist)+.018*(random()-.5)],3*i);
+    }else{
+      const j=i-2*orbitCount;
+      const y=1-2*(j+.5)/(pointsCount-2*orbitCount);
+      const a=j*2.39996323, radial=Math.sqrt(1-y*y);
+      const r=i%11===0 ? .88+random()*.91 : .65+.05*(random()-.5);
+      sites.set([r*radial*Math.cos(a),r*y,r*radial*Math.sin(a)],3*i);
+    }
+  }
+  return sites;
 }
 
 function particleEntity(): THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial> {
@@ -46,13 +75,27 @@ function particleEntity(): THREE.Points<THREE.BufferGeometry, THREE.ShaderMateri
     transparent: true,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
-    uniforms: { time: { value: 0 }, visibility: { value: 1 }, intensity: { value: 0 }, pixelRatio: { value: 1 } },
+    uniforms: {
+      ignition:{value:1}, ayala:{value:0}, orbitA:{value:new THREE.Matrix3()}, orbitB:{value:new THREE.Matrix3()},
+      time: { value: 0 }, visibility: { value: 1 }, intensity: { value: 0 }, beat:{value:0}, pixelRatio: { value: 1 },
+      uDeep: { value: new THREE.Vector3(.13, .57, .95) },
+      uBright: { value: new THREE.Vector3(.29, 1.0, .85) },
+      uAccent: { value: new THREE.Vector3(1.0, .58, .30) },
+    },
     vertexShader: `
       attribute vec3 traits;
       uniform float time;
       uniform float visibility;
       uniform float intensity;
+      uniform float ignition;
+      uniform float ayala;
+      uniform mat3 orbitA;
+      uniform mat3 orbitB;
+      uniform float beat;
       uniform float pixelRatio;
+      uniform vec3 uDeep;
+      uniform vec3 uBright;
+      uniform vec3 uAccent;
       varying vec3 tint;
       varying float alpha;
       void main() {
@@ -61,21 +104,102 @@ function particleEntity(): THREE.Points<THREE.BufferGeometry, THREE.ShaderMateri
         float surge = sin(azimuth * 3.0 - position.y * 6.0 - time * .48);
         float flow = .55 + .45 * sin(azimuth * 7.0 + position.y * 9.0 + time * .71);
         vec3 direction = normalize(position);
-        vec3 pos = position + direction * (band * .064 + surge * .043 + intensity * surge * .035);
+        bool ribbon=ayala>.5 && gl_VertexID<${2*orbitCount};
+        float amplitude=ribbon ? (gl_VertexID%5==0 ? 0. : .32) : (ayala>.5 ? .61 : 1.);
+        vec3 pos = position + direction * amplitude * (band * .064 + surge * .043 + intensity * surge * .035);
+        if(ribbon)pos=(gl_VertexID<${orbitCount}?orbitA:orbitB)*pos;
+        float birth=1., spark=0., strike=0.;
+        if(ignition<1.){
+          float t=ignition;
+          float seed=fract(traits.x*17.+traits.y*31.);
+          float after=smoothstep(.8,1.,t);
+          strike=smoothstep(.78,.804,t)*(1.-smoothstep(.804,.93,t));
+          if(ayala<.5){
+            // Axiom: a few scouts, then a vortex from all sides. Late
+            // particles travel the same distance in a fraction of the time.
+            float start=.68*pow(seed,.235);
+            float flight=smoothstep(start,min(.8,start+.34-.21*seed),t);
+            birth=smoothstep(start,start+.025,t);
+            float loose=1.-flight;
+            float curl=loose*(1.5+1.5*traits.y);
+            pos.xz=mat2(cos(curl),sin(curl),-sin(curl),cos(curl))*pos.xz;
+            pos+=normalize(pos)*loose*(1.25+1.48*traits.x);
+            pos*=1.-.26*smoothstep(.57,.793,t)+.26*smoothstep(.793,.841,t)
+                 +.105*sin(6.2831853*after)*(1.-after);
+            spark=loose*birth;
+          }else if(!ribbon){
+            // Alaya: lift the inner globe out of a narrow vertical thread.
+            float latitude=clamp((position.y+.68)/1.36,0.,1.);
+            float start=.016+.22*latitude+.22*sqrt(seed);
+            float unfurl=smoothstep(start,start+.26,t);
+            birth=smoothstep(start,start+.045,t);
+            float rise=1.-unfurl;
+            float angle=azimuth+rise*3.6;
+            vec2 thread=(.065+.4*seed)*vec2(cos(angle),sin(angle));
+            pos.xz=mix(pos.xz,thread,rise);
+            pos.y-=(1.1+.96*traits.x)*rise;
+            spark=.38*birth*rise;
+            pos*=1.+.22*strike;
+          }else{
+            // Draw the two ribbons from opposite ends, then send a wave
+            // down each strand as the last individual stitches land.
+            bool first=gl_VertexID<${orbitCount};
+            float u=float(gl_VertexID%${orbitCount})/${orbitCount}.0;
+            float path=first?u:1.-u;
+            float start=.32+.325*sqrt(path)+.047*seed;
+            float weave=smoothstep(start,start+.108,t);
+            birth=smoothstep(start,start+.019,t);
+            vec3 origin=vec3(.24*cos(azimuth),first?.46:-.46,.24*sin(azimuth));
+            pos=mix(origin,pos,weave);
+            float bend=(first?1.:-1.)*(1.-weave)*1.65;
+            pos.xy=mat2(cos(bend),sin(bend),-sin(bend),cos(bend))*pos.xy;
+            spark=.54*birth*(1.-weave);
+            pos*=1.+.17*sin(6.2831853*(after-path))*(1.-after)*smoothstep(.8,.84,t);
+          }
+        }
+        // Fold a subset of the actual shell inward, keeping their identities
+        // for the subsequent particle flight. Two shells breathe out of phase.
+        float core=(1.-step(.29,traits.x))*intensity;
+        if(ribbon)core=0.;
+        float layer=step(.18,traits.x);
+        float inner=.245+.16*layer+.115*beat*(1.-2.*layer)+.044*surge;
+        pos=mix(pos,direction*inner,core);
+        float twist=core*(1.-2.*layer)*mod(time*1.35,6.2831853);
+        pos.xz=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*pos.xz;
         vec4 point = modelViewMatrix * vec4(pos, 1.0);
         float nearSide = smoothstep(-.65, .95, normalize(mat3(modelViewMatrix) * pos).z);
         float glint = smoothstep(.91, .997, traits.y);
         float shimmer = .79 + .21 * sin(time * 1.7 + traits.x * 31.0);
-        vec3 deep = vec3(.13, .57, .95);
-        vec3 bright = vec3(.29, 1.0, .85);
-        vec3 gold = vec3(1.0, .58, .30);
+        vec3 deep = uDeep;
+        vec3 bright = uBright;
+        vec3 gold = uAccent;
         tint = mix(deep, bright, nearSide * (.58 + .42 * flow));
         tint = mix(tint, gold, smoothstep(.91, 1., traits.x) * smoothstep(.45, .95, surge));
         float rim = exp(-4.5*abs(normalize(mat3(modelViewMatrix)*pos).z-.19));
-        tint += vec3(.18,.38,.36)*rim;
+        tint += .39*bright*rim;
+        float ripple=pow(max(0.,cos(5.*position.y-3.1*time+azimuth*2.)),9.)*intensity;
+        tint=mix(tint,mix(gold,bright,layer),core);
+        tint+=bright*(.54*ripple+.32*core*beat);
         alpha = mix(.15 + rim*.47 + nearSide * .48 * flow + glint * .30, .16 + glint * .25, traits.z) * visibility * shimmer * 1.65;
         gl_Position = projectionMatrix * point;
         gl_PointSize = max(1.0, (2.60 + traits.x * 1.45 + glint * 3.3) * pixelRatio * 5.8 / -point.z);
+        gl_PointSize*=1.+.36*ripple+core*(.45+.7*beat);
+        alpha*=(1.+.35*ripple-.46*core)*birth;
+        if(ayala>.5){
+          // Share the globe's dot size, depth falloff, glints and theme palette.
+          float wave=pow(.5+.5*cos(azimuth*2.-time*(gl_VertexID<${orbitCount}?.86:-.74)),6.);
+          tint=mix(deep,bright,nearSide*(.58+.42*flow))+.37*bright*rim;
+          tint=mix(tint,gold,glint*(.3+.7*wave));
+          tint=mix(tint,mix(gold,bright,layer),core);
+          tint+=bright*(.38*ripple+.22*beat*core);
+          if(ribbon)alpha=(alpha+.085*visibility*birth)*(.8+.50*wave);
+          else alpha*=.94;
+        }
+        if(ignition<1.){
+          tint+=bright*strike*.64+gold*spark*.48;
+          gl_PointSize*=1.+.75*strike+spark*(.88+glint);
+          alpha*=1.+spark*.94+strike*.53;
+        }
       }`,
     fragmentShader: `
       varying vec3 tint;
@@ -89,7 +213,7 @@ function particleEntity(): THREE.Points<THREE.BufferGeometry, THREE.ShaderMateri
   return new THREE.Points(geometry, material);
 }
 
-function field(): THREE.Points {
+function field() {
   const random = randomFrom(226807);
   const positions: number[] = [];
   for (let i = 0; i < 1350; i++) {
@@ -174,7 +298,7 @@ function sectionObjects() {
   const center = new THREE.Mesh(new THREE.CircleGeometry(.035, 18), new THREE.MeshBasicMaterial({ color: teal, depthTest: false }));
   center.position.z = .26;
   group.add(box, centroid, offset, distance, center);
-  return { group, box, centroid, offset, distance, center };
+  return { group, box, edges, grid, centroid, offset, distance, center };
 }
 
 export class SpatialRenderer {
@@ -226,6 +350,60 @@ export class SpatialRenderer {
     this.renderer.setAnimationLoop(this.render);
   }
 
+  private readonly originalSites=this.particles.geometry.getAttribute("position").array.slice();
+  private readonly ayalaSites=alayaPositions();
+  private readonly orbitTransform=new THREE.Matrix4();
+  private readonly orbitAngles=new THREE.Euler(0,0,0,"ZXY");
+
+  private animateAlaya(beat:number){
+    const t=this.time;
+    const uniforms=this.particles.material.uniforms;
+    // The two planes unfold from a common equator, then fold back together.
+    // Turning in local space carries the crests around the core.
+    for(const sign of [1,-1]){
+      const turn=sign*(.26*t+.07*this.attention*beat);
+      const spread=.76+.44*Math.sin(.56*t)+.14*this.attention*beat;
+      this.orbitAngles.set(1.04+.16*Math.sin(.42*t+sign),0,-.18+sign*spread);
+      this.orbitTransform.makeRotationFromEuler(this.orbitAngles);
+      const rotation=sign===1?uniforms.orbitA.value:uniforms.orbitB.value;
+      rotation.setFromMatrix4(this.orbitTransform).multiply(this.spin.makeRotation(turn));
+    }
+  }
+  private readonly spin=new THREE.Matrix3();
+
+  private ayala=false;
+
+  setModel(model:"axiom"|"ayala"){
+    if(this.ayala===(model==="ayala"))return;
+    this.ayala=model==="ayala";
+    const positions=this.particles.geometry.getAttribute("position");
+    positions.array.set(this.ayala?this.ayalaSites:this.originalSites);
+    positions.needsUpdate=true;
+    this.particles.material.uniforms.ayala.value=Number(this.ayala);
+  }
+
+  setTheme(theme: AxiomTheme): void {
+    const s=this.section;
+    s.box.material.color.copy(lightColor("#65d9d0","satin",theme));
+    for(const line of [s.centroid,s.center,s.edges])line.material.color.set(theme.teal);
+    for(const line of [s.offset,s.distance])line.material.color.set(theme.amber);
+    s.grid.material.color.set(theme.teal).multiplyScalar(.38);
+    this.stars.material.color.set(theme.teal);
+    this.traces.children.forEach((trace,i)=>{
+      (trace as THREE.Line<THREE.BufferGeometry,THREE.LineBasicMaterial>).material.color.set(theme.teal);
+      (trace.children[0] as THREE.Points<THREE.BufferGeometry,THREE.PointsMaterial>).material.color.set(i%2?theme.teal:theme.amber);
+    });
+    const u = this.particles.material.uniforms;
+    (u.uDeep.value as THREE.Vector3).set(theme.globeDeep[0], theme.globeDeep[1], theme.globeDeep[2]);
+    (u.uBright.value as THREE.Vector3).set(theme.globeBright[0], theme.globeBright[1], theme.globeBright[2]);
+    (u.uAccent.value as THREE.Vector3).set(theme.globeAccent[0], theme.globeAccent[1], theme.globeAccent[2]);
+  }
+
+  ignite(amount:number){
+    this.particles.material.uniforms.ignition.value=amount;
+    this.traces.scale.setScalar(.35+.65*amount);
+  }
+
   setActivity(busy: boolean): void {
     this.active = busy;
   }
@@ -243,6 +421,8 @@ export class SpatialRenderer {
     if (!this.priorFrame) return;
     const sites = new Float32Array(pointsCount * 4);
     const pos = this.particles.geometry.getAttribute("position");
+    const traits=this.particles.geometry.getAttribute("traits");
+    const beat=this.particles.material.uniforms.beat.value;
     const point = new THREE.Vector3();
     const matrix = new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
       .multiply(this.particles.matrixWorld);
@@ -250,16 +430,30 @@ export class SpatialRenderer {
     for (let i = 0; i < pointsCount; i++) {
       point.fromBufferAttribute(pos, i);
       const angle = Math.atan2(point.z,point.x);
-      const radius = point.length() + .064*Math.sin(14*point.y+5*angle+.63*this.time)
-        + (.043+.035*this.attention)*Math.sin(3*angle-6*point.y-.48*this.time);
-      point.setLength(radius).applyMatrix4(matrix);
-      sites.set([point.x*.5*this.width/this.height,point.y*.5,point.z,0],i*4);
+      const orbit=this.ayala && i<2*orbitCount;
+      const amplitude=orbit ? (i%5===0 ? 0 : .32) : this.ayala ? .61 : 1;
+      const radius = point.length() + amplitude*(.064*Math.sin(14*point.y+5*angle+.63*this.time)
+        + (.043+.035*this.attention)*Math.sin(3*angle-6*point.y-.48*this.time));
+      const core=!orbit && traits.getX(i)<.29?this.attention:0;
+      const layer=traits.getX(i)<.18?0:1;
+      const inner=.245+.16*layer+.115*beat*(1-2*layer)+.044*Math.sin(3*angle-6*point.y-.48*this.time);
+      point.setLength(THREE.MathUtils.lerp(radius,inner,core));
+      if(orbit){
+        const u=this.particles.material.uniforms;
+        point.applyMatrix3(i<orbitCount ? u.orbitA.value : u.orbitB.value);
+      }
+      const twist=core*(1-2*layer)*(this.time*1.35%(2*Math.PI));
+      const x=point.x,z=point.z;
+      point.x=x*Math.cos(twist)-z*Math.sin(twist);
+      point.z=x*Math.sin(twist)+z*Math.cos(twist);
+      point.applyMatrix4(matrix);
+      sites.set([point.x*.5*this.width/this.height,point.y*.5,point.z,core*(1-layer)],i*4);
     }
     return { sites, colors: new Float32Array(0) };
   }
 
   swarm(from: Cloud, to: Cloud, flight?: Flight) {
-    return makeSwarm(this.renderer, from, to, this.particles.geometry.getAttribute("traits"), flight);
+    return makeSwarm(this.renderer, from, to, this.particles.geometry.getAttribute("traits"), this.particles.material.uniforms,flight);
   }
 
   setScene(view: SceneView | null): void {
@@ -408,7 +602,7 @@ export class SpatialRenderer {
     const geometryOpen = this.view !== null;
     const narrow = this.width <= 720;
     this.fade = THREE.MathUtils.lerp(this.fade, geometryOpen ? 0 : 1, ease);
-    this.attention = THREE.MathUtils.lerp(this.attention, this.active ? 1 : 0, ease);
+    this.attention = THREE.MathUtils.lerp(this.attention, this.active && !this.motion.matches ? 1 : 0, ease);
     this.canvasShift = THREE.MathUtils.lerp(this.canvasShift, geometryOpen ? 1 : 0, ease);
     this.camera.setViewOffset(this.width, this.height, narrow ? 0 : -this.width * .16 * this.canvasShift,
       this.height * (narrow ? .19 : .04) * this.canvasShift, this.width, this.height);
@@ -428,17 +622,21 @@ export class SpatialRenderer {
     this.particles.material.uniforms.visibility.value = this.fade;
     this.particles.material.uniforms.intensity.value = this.attention;
     this.particles.visible = this.fade > .015;
-    this.particles.scale.setScalar(.77 + this.fade * .23 + this.attention * .07);
-    this.particles.rotation.y = this.time * .09;
-    this.particles.rotation.z = -.24 + Math.sin(this.time * .2) * .12;
-    this.traces.visible = this.particles.visible;
+    const beat=Math.pow(.5+.5*Math.sin(this.time*3.1),2);
+    this.particles.material.uniforms.beat.value=beat;
+    this.particles.scale.setScalar(.77 + this.fade * .23 + this.attention * (.012+.071*beat));
+    if(this.ayala)this.animateAlaya(beat);
+    this.particles.rotation.y = this.ayala ? .19*Math.sin(this.time*.49) : this.time * .09;
+    this.particles.rotation.z = this.ayala ? .07*Math.sin(this.time*.39) : -.24 + Math.sin(this.time * .2) * .12;
+    this.traces.visible = !this.ayala && this.particles.visible && this.particles.material.uniforms.ignition.value>.8;
     for (const trace of this.traces.children as THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>[]) {
       const radius = Number(trace.userData.radius);
       const angle = 17*radius + this.time*.46/radius;
       const beacon = trace.children[0] as THREE.Points<THREE.BufferGeometry,THREE.PointsMaterial>;
       beacon.position.set(Math.cos(angle)*radius,Math.sin(angle)*radius*.31,0);
-      beacon.material.opacity = this.fade;
-      trace.material.opacity = Number(trace.userData.opacity) * this.fade;
+      beacon.material.opacity = this.fade*THREE.MathUtils.smoothstep(this.particles.material.uniforms.ignition.value,.8,1);
+      trace.material.opacity = Number(trace.userData.opacity) * this.fade*(1+this.attention*beat*.9)
+        * THREE.MathUtils.smoothstep(this.particles.material.uniforms.ignition.value,.8,1);
     }
     this.section.group.visible = geometryOpen && this.fade < .91;
     if (geometryOpen) {

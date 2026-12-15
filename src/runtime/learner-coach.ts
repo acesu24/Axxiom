@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { adjustmentRequest, coachResponseSchema, learnerQuestionSchema, type LearnerState } from "../shared/learner-coach.js";
+import { adjustmentRequest, coachResponseSchema, learnerAskSchema, type FigureAttachment, type LearnerState } from "../shared/learner-coach.js";
 import type { StudioReceipt } from "../shared/studio.js";
 import type {TurnSummary} from "../shared/learner-coach.js";
 import {evaluateModel} from "../shared/parameters.js";
@@ -20,6 +20,7 @@ export class LearnerCoach {
   private queue: Promise<unknown> = Promise.resolve();
   private drafts=new CoachPreview();
   private recent:TurnSummary[]=[];
+  private attachment?:{ turnId: string; file: FigureAttachment };
 
   constructor(
     private readonly studio: StudioSession,
@@ -36,18 +37,37 @@ export class LearnerCoach {
     const view=this.studio.observe().view;
     const step=view?.views[0]?.step;
     const adjustment=this.adjustments.at(-1);
+    const snapshots=this.studio.listSnapshots();
     return {...this.state,context:{
       ...(adjustment?.revision===scene.revision && {adjustment,adjustments:this.adjustments}),
       revision:scene.revision,lesson:scene.lesson??null,
       ...(step!==undefined && {equation:scene.model?.steps?.[step]?.quantity}),
+      ...(snapshots.length && {snapshots}),
       selectedId:view?.selectedId??null,recent:this.recent,
     }};
   }
 
   ask(raw: unknown): Promise<LearnerState> {
-    const question = learnerQuestionSchema.safeParse(raw);
-    if (!question.success) return Promise.reject(new Error("Enter a question of 1–2,000 characters."));
-    return this.schedule(() => this.update({ pending: { id: randomUUID(), question: question.data } }));
+    const parsed = learnerAskSchema.safeParse(raw);
+    if (!parsed.success) return Promise.reject(new Error("Enter a question of 1–2,000 characters (optional PNG/JPEG/WebP/PDF figure ≤ 10 MB)."));
+    const question = typeof parsed.data === "string" ? parsed.data : parsed.data.question;
+    const file = typeof parsed.data === "string" ? undefined : parsed.data.attachment;
+    return this.schedule(() => {
+      const id = randomUUID();
+      this.attachment = file ? { turnId: id, file } : undefined;
+      return this.update({
+        pending: {
+          id,
+          question,
+          ...(file ? { attachment: { name: file.name, mimeType: file.mimeType } } : {}),
+        },
+      });
+    });
+  }
+
+  pendingAttachment(): FigureAttachment | undefined {
+    if (!this.attachment || this.attachment.turnId !== this.state.pending?.id) return;
+    return this.attachment.file;
   }
 
   adjust(raw:unknown):Promise<StudioReceipt>{
@@ -68,8 +88,46 @@ export class LearnerCoach {
     });
   }
 
+  setStage(id:string,stage:string){
+    const pending=this.state.pending;
+    if(pending?.id!==id || pending.stage===stage)return false;
+    this.state={...this.state,pending:{...pending,stage:stage.slice(0,80)}};
+    this.notify(this.state);
+    return true;
+  }
+
+  retry(id:string,attempt:2|3){
+    return this.schedule(()=>{
+      const pending=this.state.pending;
+      if(pending?.id!==id)return false;
+      this.update({pending:{...pending,attempt}});
+      return true;
+    });
+  }
+
+  fail(id:string,failure:string){
+    return this.schedule(()=>this.state.pending?.id===id?this.update({pending:null,failure}):this.state);
+  }
+
   cancel(): Promise<LearnerState> {
     return this.schedule(() => this.state.pending ? this.update({ pending: null }) : this.state);
+  }
+
+  home(): Promise<StudioReceipt> {
+    return this.schedule(async () => {
+      const scene = this.studio.snapshot();
+      if (!scene.objects.length) {
+        this.update({ pending: null, reply: null, failure: undefined });
+        return { ok: true as const, message: "Already at the AXIOM globe.", scene };
+      }
+      const receipt = await this.studio.apply({ baseRevision: scene.revision, commands: [{ op: "clear" }] }, true);
+      if (receipt.ok) {
+        this.adjustments = [];
+        this.drafts.clear();
+        this.update({ pending: null, reply: null, failure: undefined });
+      }
+      return receipt;
+    });
   }
 
   async preview(raw:unknown){
@@ -79,6 +137,35 @@ export class LearnerCoach {
 
   reportPreview(raw:unknown){this.drafts.report(raw)}
   expirePreview(){this.drafts.clear()}
+  previewScreenshot(){return this.drafts.screenshot()}
+
+  undo(turnId:string):Promise<StudioReceipt>{
+    return this.schedule(async()=>{
+      const scene=this.studio.snapshot();
+      if(this.state.pending?.id!==turnId)
+        return {ok:false as const,message:"This question is no longer pending.",scene};
+      const receipt=await this.studio.history({baseRevision:scene.revision,direction:"undo"});
+      if(receipt.ok){
+        this.adjustments=[];
+        this.update({pending:null,reply:{turnId,text:"Restored the previous scene state.",revision:receipt.scene.revision}});
+      }
+      return receipt;
+    });
+  }
+
+  restoreSnapshot(turnId:string,name:string):Promise<StudioReceipt>{
+    return this.schedule(async()=>{
+      const scene=this.studio.snapshot();
+      if(this.state.pending?.id!==turnId)
+        return {ok:false as const,message:"This question is no longer pending.",scene};
+      const receipt=await this.studio.restoreSnapshot(name,scene.revision);
+      if(receipt.ok){
+        this.adjustments=[];
+        this.update({pending:null,reply:{turnId,text:"Restored snapshot "+name+".",revision:receipt.scene.revision}});
+      }
+      return receipt;
+    });
+  }
 
   present(id:string):Promise<StudioReceipt>{
     return this.schedule(()=>{
@@ -132,9 +219,11 @@ export class LearnerCoach {
     this.drafts.clear();
   }
 
-  private update(change: Partial<Pick<LearnerState, "pending" | "reply">>): LearnerState {
+  private update(change: Partial<Pick<LearnerState, "pending" | "reply" | "failure">>): LearnerState {
     this.drafts.clear();
-    this.state = { ...this.state, ...change, sequence: this.state.sequence + 1 };
+    if ("pending" in change && !change.pending) this.attachment = undefined;
+    const {failure: previousFailure,...state}=this.state;
+    this.state = { ...state, ...change, sequence: state.sequence + 1 };
     this.notify(this.state);
     return this.state;
   }

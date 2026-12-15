@@ -1,11 +1,29 @@
 {
   "name": "axiom-spatial-learning",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "description": "AXIOM — Programmable 3D Spatial Visualization & Concept Learning Harness for Engineering Students (Three.js · Electron · QuickJS WASM · MCP · AGY CLI)",
+  "keywords": [
+    "3d-harness",
+    "concept-visualization",
+    "civil-engineering",
+    "engineering-students",
+    "spatial-learning",
+    "cele",
+    "threejs",
+    "electron",
+    "mcp",
+    "interactive-3d",
+    "ai-tutor",
+    "visualization"
+  ],
+  "repository": "https://github.com/acesu24/Axxiom",
+  "homepage": "https://github.com/acesu24/Axxiom",
   "private": true,
   "type": "module",
   "main": "build/node/src/desktop/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.node.json && vite build",
+    "package:win": "npm run build && electron-builder --win --x64",
     "check": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.json",
     "test": "tsc -p tsconfig.node.json && node --test build/node/tests/*.test.js",
     "test:desktop": "node tests/desktop.mjs",
@@ -13,17 +31,68 @@
     "start:mock": "electron . --axiom-mock",
     "start:studio": "electron . --axiom-studio",
     "start:operator": "electron . --axiom-studio --axiom-operator",
+    "start:live": "electron . --axiom-live",
     "start:coach": "electron . --axiom-operator",
     "test:studio": "node tests/studio-desktop.mjs",
     "test:operator": "node tests/studio-operator-desktop.mjs",
     "test:calculations": "node tests/studio-calculations-desktop.mjs",
     "test:learner": "node tests/learner-desktop.mjs"
   },
+  "build": {
+    "appId": "io.github.acesu24.axiom",
+    "productName": "AXIOM",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build-resources"
+    },
+    "asar": true,
+    "asarUnpack": [
+      "**/*.wasm"
+    ],
+    "files": [
+      "build/node/src/**/*",
+      "build/renderer/**/*",
+      "build-resources/icon.*",
+      "package.json",
+      "!build/node/tests/**",
+      "!**/*.map"
+    ],
+    "win": {
+      "icon": "build-resources/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AXIOM",
+      "artifactName": "AXIOM-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "AXIOM-${version}-portable.exe"
+    }
+  },
   "engines": {
     "node": ">=22.12"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
+    "katex": "0.19.1",
+    "quickjs-emscripten": "0.32.0",
     "three": "0.187.0",
     "three-bvh-csg": "0.0.19",
     "three-mesh-bvh": "0.10.1",
@@ -33,6 +102,7 @@
     "@types/node": "22.20.8",
     "@types/three": "0.187.0",
     "electron": "45.7.0",
+    "electron-builder": "^26.18.0",
     "playwright": "1.65.2",
     "typescript": "7.0.2",
     "vite": "8.4.2"

@@ -26,4 +26,4 @@ Early beam and pipe walkthroughs verify authored edits and rendered geometry. A 
 
 ## Development focus
 
-The current milestone is the authoring instrument itself. Exercise it with human-directed commands and live desktop inspection. Add more expressive geometry, measurements, grouping, and staged motion where they make a new explanation possible. Revisit AGY integration after the studio can reliably support the kinds of follow-ups we want the tutor to handle. [Current build](implementation-status.md) · [Architecture](../ARCHITECTURE.md) · [Roadmap](../ROADMAP.md)
+The [visual coaching contract](visual-harness.md) describes how to turn an unaided question into an editable explanation. Test the next useful view with a live coach, including changes of perspective, student adjustments and recovery from failed drafts. [Current build](implementation-status.md) · [Architecture](../ARCHITECTURE.md) · [Roadmap](../ROADMAP.md)

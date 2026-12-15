@@ -1,6 +1,12 @@
+import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { app, BrowserWindow, ipcMain, net, protocol, session } from "electron";
 import { resolve, relative, isAbsolute, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {LiveCoach} from "../runtime/live-coach.js";
+import {generateVisual,listAgyModels,WarmVisualSession} from "../runtime/live-cli.js";
+import {LiveMcpSession} from "../runtime/live-mcp-session.js";
+import {AI_MODEL_ID_PATTERN,DEFAULT_AI_MODEL,type AgyModelInfo} from "../shared/learner-coach.js";
 import { AgyRuntime } from "../runtime/agy.js";
 import { CheckpointStore } from "../runtime/checkpoint.js";
 import { LessonDirector } from "../runtime/director.js";
@@ -11,11 +17,14 @@ import { listenStudioOperator } from "./studio-operator.js";
 
 const studioMode = process.argv.includes("--axiom-studio");
 const operatorEnabled = process.argv.includes("--axiom-operator");
-const learnerMode = operatorEnabled && !studioMode;
+const mock = process.argv.includes("--axiom-mock");
+const legacyMode = process.argv.includes("--axiom-legacy");
+// Packaged official builds launch directly into the full Live 3D AXIOM Spatial Harness by default.
+const liveMode = (process.argv.includes("--axiom-live") || (app.isPackaged && !mock && !legacyMode)) && !operatorEnabled && !studioMode;
+const learnerMode = liveMode || (operatorEnabled && !studioMode);
 const appUrl = studioMode ? "axiom://app/studio.html" : "axiom://app/";
 protocol.registerSchemesAsPrivileged([{ scheme: "axiom", privileges: { standard: true, secure: true } }]);
 
-const mock = process.argv.includes("--axiom-mock");
 const dataOverride = process.env.AXIOM_DATA_DIR;
 if (dataOverride && isAbsolute(dataOverride)) app.setPath("userData", dataOverride);
 const rendererRoot = fileURLToPath(new URL("../../../renderer/", import.meta.url));
@@ -61,10 +70,12 @@ async function start() {
     });
   }
 
+  const iconPath = fileURLToPath(new URL("../../../../build-resources/icon.png", import.meta.url));
   window = new BrowserWindow({
     width: 1440, height: 900, fullscreen: !studioMode && !process.argv.includes("--axiom-windowed"),
-    backgroundColor: "#05070a", autoHideMenuBar: true, show: false,
+    backgroundColor: studioMode ? "#05070a" : "#000000", autoHideMenuBar: true, show: false,
     title: studioMode ? "AXIOM Scene Studio" : "AXIOM",
+    ...(existsSync(iconPath) ? { icon: iconPath } : {}),
     webPreferences: {
       preload: fileURLToPath(new URL(learnerMode ? "./learner-preload.cjs"
         : studioMode ? "./studio-preload.cjs" : "./preload.cjs", import.meta.url)),
@@ -72,6 +83,17 @@ async function start() {
     },
   });
   window.on("resize",()=>invalidatePreview?.());
+  // Chromium may keep reporting "visible" while the native window is hidden.
+  if(!studioMode){
+    const win=window;
+    const notify=(visible:boolean)=>{
+      if(!win.webContents.isDestroyed())win.webContents.send("axiom:visibility",visible);
+    };
+    win.on("hide",()=>notify(false));
+    win.on("minimize",()=>notify(false));
+    win.on("show",()=>notify(!win.isMinimized()));
+    win.on("restore",()=>notify(win.isVisible()));
+  }
   window.webContents.on("did-start-loading",()=>invalidatePreview?.());
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", event => event.preventDefault());
@@ -89,7 +111,7 @@ async function start() {
 async function studioActions(profile: string) {
   // A learner commit and its motion instructions must arrive in the same turn.
   let staged: import("../shared/studio.js").StudioScene | undefined;
-  const studio = new StudioSession(join(profile, "studio-scene.json"), scene => {
+  const studio = new StudioSession(join(profile, liveMode?"live-scene.json":"studio-scene.json"), scene => {
     if (learnerMode) { staged = scene; return; }
     if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
       window.webContents.send("studio:committed", scene);
@@ -110,6 +132,76 @@ async function studioActions(profile: string) {
     return true;
   }) : undefined;
   if(learner)invalidatePreview=()=>learner.expirePreview();
+  const exe=process.env.AXIOM_AGY_PATH ?? join(app.getPath("home"),"AppData","Local","agy","bin","agy.exe");
+  const useLiveMcp = process.argv.includes("--axiom-live-mcp");
+  const coldOnly = process.argv.includes("--axiom-cold");
+  const modelArg = process.argv.find(a => a.startsWith("--axiom-model="))?.slice("--axiom-model=".length);
+  const lockedCliModel = Boolean(modelArg && AI_MODEL_ID_PATTERN.test(modelArg));
+  const recycleArg = Number(process.argv.find(a => a.startsWith("--axiom-mcp-recycle="))?.slice("--axiom-mcp-recycle=".length));
+  const earlyComplete = process.argv.includes("--axiom-mcp-early-complete");
+  let activeModel = lockedCliModel ? modelArg! : DEFAULT_AI_MODEL;
+  let liveOperator: Awaited<ReturnType<typeof listenStudioOperator>> | undefined;
+  let liveMcp: LiveMcpSession | undefined;
+  let warmSession: WarmVisualSession | undefined;
+  if (liveMode && learner) {
+    if (useLiveMcp) {
+      try {
+        const token = randomBytes(24).toString("base64url");
+        // Built-in Native MCP uses the slim 4-tool profile; external --axiom-operator keeps all 17 tools.
+        liveOperator = await listenStudioOperator(studio, token, 0, learner, { slim: true });
+        liveMcp = new LiveMcpSession(exe, liveOperator.url, token, {
+          initialModel: activeModel,
+          ...(Number.isFinite(recycleArg) && recycleArg >= 2_000 ? { recycleThresholdTokens: recycleArg } : {}),
+          earlyComplete,
+          tracker: liveOperator.tracker,
+        });
+        liveMcp.warmup();
+      } catch {
+        await liveOperator?.close().catch(() => {});
+        liveOperator = undefined;
+        liveMcp = undefined;
+      }
+    } else if (!coldOnly) {
+      try {
+        warmSession = new WarmVisualSession(exe, activeModel);
+        warmSession.warmup();
+      } catch {
+        warmSession = undefined;
+      }
+    }
+  }
+  let modelsPromise: Promise<AgyModelInfo[]> | undefined;
+  const getAvailableModels = () => {
+    if (!modelsPromise) {
+      modelsPromise = listAgyModels(exe).catch(() => [{ id: DEFAULT_AI_MODEL, label: "Gemini 4 Neon (Low)" }]);
+    }
+    return modelsPromise;
+  };
+  if (liveMode) void getAvailableModels();
+  const live=liveMode && learner?new LiveCoach(learner,studio,
+    !existsSync(exe)
+      ? async () => { throw new Error("AGY CLI not found. AXIOM uses AGY CLI as its primary AI driver/orchestrator. Install and sign in to AGY CLI (or set AXIOM_AGY_PATH), or launch offline with --axiom-studio or --axiom-mock."); }
+      : warmSession?(prompt,signal,attachments,onProgress)=>warmSession.generate(prompt,signal,attachments,onProgress)
+        :(prompt,signal,attachments,onProgress)=>generateVisual(exe,prompt,signal,attachments,onProgress,activeModel),
+    existsSync(exe) && liveMcp?(prompt,signal,onProgress,tid)=>liveMcp.runTurn(prompt,signal,onProgress,tid):undefined,
+    warmSession?{
+      hasCore:()=>warmSession.hasCorePrompt(),
+      markCore:()=>warmSession.markCorePromptSent(),
+      recycleIfBloated:()=>warmSession.recycleIfBloated(),
+      activeModel:()=>activeModel,
+    }:liveMcp?{
+      hasCore:()=>false,
+      markCore:()=>{},
+      recycleIfBloated:()=>{},
+      recycleMcp:()=>liveMcp.recycle(),
+      activeModel:()=>activeModel,
+      mcpTracker:liveOperator?.tracker,
+    }:{
+      hasCore:()=>false,
+      markCore:()=>{},
+      recycleIfBloated:()=>{},
+      activeModel:()=>activeModel,
+    }):undefined;
   const operator = operatorEnabled
     ? await listenStudioOperator(studio, process.env.AXIOM_OPERATOR_TOKEN ?? "", Number(process.env.AXIOM_OPERATOR_PORT ?? 47831),
       learner)
@@ -117,6 +209,10 @@ async function studioActions(profile: string) {
   if (operator) console.log("AXIOM Studio operator " + operator.url);
   closeWorkspace = async () => {
     try {
+      live?.stop();
+      await warmSession?.close();
+      await liveMcp?.close();
+      await liveOperator?.close();
       await operator?.close();
     } finally {
       await learner?.close();
@@ -124,16 +220,57 @@ async function studioActions(profile: string) {
     }
   };
   if (learner) return {
-    "learner:load": () => ({ scene: studio.snapshot(), state: learner.snapshot() }),
+    "learner:load": () => ({ scene: studio.snapshot(), state: learner.snapshot(), live:liveMode, activeModel, diagnostics:live?.diagnostics(), telemetry:live?.telemetry() }),
     "learner:adjust": (change:unknown) => {
       if(closing)throw new Error("AXIOM is closing.");
       return learner.adjust(change);
     },
     "learner:ask": (question: unknown) => {
       if (closing) throw new Error("AXIOM is closing.");
-      return learner.ask(question);
+      return live?live.ask(question):learner.ask(question);
     },
-    "learner:cancel": () => learner.cancel(),
+    "learner:cancel": () => {live?.stop();return learner.cancel()},
+    "learner:home": async () => {
+      live?.stop();
+      const receipt = await learner.home();
+      if (receipt.ok && window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
+        window.webContents.send("studio:committed", receipt.scene);
+      }
+      return receipt;
+    },
+    "learner:snapshot": (rawName: unknown) => {
+      const name = typeof rawName === "string" ? rawName.trim() : "";
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/.test(name)) {
+        return { ok: false, message: "Snapshot name must be 1–40 letters, digits, _ or -." };
+      }
+      try {
+        const saved = studio.saveSnapshot(name);
+        return { ok: true, name: saved.name };
+      } catch (err) {
+        return { ok: false, message: err instanceof Error ? err.message : "Could not save snapshot." };
+      }
+    },
+    "learner:fullscreen": () => {
+      if (!window || window.isDestroyed()) return false;
+      const next = !window.isFullScreen();
+      window.setFullScreen(next);
+      return next;
+    },
+    "learner:models": async () => ({
+      models: await getAvailableModels(),
+      activeModel,
+    }),
+    "learner:preferences": (raw: unknown) => {
+      if (!raw || typeof raw !== "object") return { activeModel };
+      const prefs = raw as { reasoningEffort?: "low" | "medium" | "high"; unitSystem?: "SI" | "Imperial"; aiModel?: string };
+      live?.setPreferences({ unitSystem: prefs.unitSystem });
+      if (!lockedCliModel && typeof prefs.aiModel === "string" && AI_MODEL_ID_PATTERN.test(prefs.aiModel)) {
+        activeModel = prefs.aiModel;
+        warmSession?.setModel(activeModel);
+        liveMcp?.setModel(activeModel);
+      }
+      return { activeModel };
+    },
     "learner:preview-result": (result:unknown) => learner.reportPreview(result),
     "studio:report-view": (report: unknown) => studio.reportView(report),
   };

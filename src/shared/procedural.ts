@@ -22,14 +22,19 @@ function brush(operand: BooleanRecipe["left"]) {
   return new Brush(geometry);
 }
 
+function csgOp(op: BooleanRecipe["operation"]) {
+  return op === "union" ? ADDITION : op === "difference" ? SUBTRACTION : INTERSECTION;
+}
+
 function booleanSurface(r: BooleanRecipe): Result {
   const evaluator = new Evaluator();
   evaluator.attributes = ["position","normal"];
   evaluator.useGroups = false;
-  const left = brush(r.left), right = brush(r.right);
-  const result = evaluator.evaluate(left,right,r.operation === "union" ? ADDITION :
-    r.operation === "difference" ? SUBTRACTION : INTERSECTION);
-  const geom = result.geometry;
+  let current = evaluator.evaluate(brush(r.left), brush(r.right), csgOp(r.operation));
+  for (const step of r.steps ?? []) {
+    current = evaluator.evaluate(current, brush(step.operand), csgOp(step.operation));
+  }
+  const geom = current.geometry;
   const pos = geom.getAttribute("position");
   const size = Math.min(geom.drawRange.count,geom.index?.count ?? pos.count);
   if (!size || size > 3*8192) throw new Error("Boolean result is empty or too large.");

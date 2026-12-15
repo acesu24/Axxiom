@@ -509,13 +509,90 @@ async function exerciseDetail(page){
   console.log("Detail comparison passed.");
 }
 
+async function exerciseLight(page){
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const scene=await reply(page,await ask(page,"Show a still water sample."),0,[
+    {op:"clear"},
+    {op:"camera",camera:{eye:[0,1,7],target:[0,0,0]}},
+    {op:"add",object:{id:"fluid",label:"Water",finish:"water",color:"#52bdff",geometry:{kind:"box",size:[4,2,2]}}},
+    {op:"add",object:{id:"pressure",label:"Pressure",position:[0,1.5,0],geometry:{kind:"note",text:"$p=\\rho g h$"}}}
+  ],"Light changes while the water level stays fixed.");
+  await page.locator(".studio-note-label .katex").first().waitFor();
+  const rect=await page.locator("#study-world").boundingBox();
+  // Only the opaque centre, away from text and the moving horizon.
+  const clip={x:Math.round(rect.x+rect.width*.5)-40,y:Math.round(rect.y+rect.height*.5)-28,width:80,height:56};
+  const capture=()=>page.screenshot({clip});
+  await sleep(600);
+  const fixed=await capture();
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await sleep(500);
+  const first=await capture();
+  await sleep(650);
+  assert.ok(!first.equals(await capture()),"Settled material should keep moving");
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await sleep(600);
+  assert.ok(fixed.equals(await capture()),"Reduced motion must restore the same static frame");
+  assert.deepEqual(await read("scene_inspect"),scene);
+  assert.deepEqual(errors,[]);
+  console.log("Settled light, label math, reduced motion and scene identity passed.");
+}
+
+async function exerciseFlow(page){
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const commands=[
+    {op:"clear"},
+    {op:"camera",camera:{eye:[4,3,7],target:[0,0,0]}},
+    {op:"add",object:{id:"prism",label:"Prism",finish:"water",geometry:{kind:"box",size:[3,.05,2]}}},
+    {op:"add",object:{id:"level",label:"Top",geometry:{kind:"note",text:"Top surface"},position:[0,.025,0]}},
+    {op:"cue_capture",id:"base",label:"Base",durationMs:900},
+    {op:"geometry",id:"prism",geometry:{kind:"box",size:[3,2,2]}},
+    {op:"transform",id:"level",position:[0,1,0]},
+    {op:"cue_capture",id:"full",label:"Volume",durationMs:1050},
+    {op:"geometry",id:"prism",geometry:{kind:"box",size:[3,.05,2]}},
+    {op:"transform",id:"level",position:[0,.025,0]},
+    {op:"model",model:{inputs:["b","d","h"].map((name,i)=>({name,value:i?2:3,min:1,max:4,unit:"m"})),
+      formulas:[{name:"A",expression:"b*d",unit:"m²"},{name:"V",expression:"A*h",unit:"m³"}],
+      bindings:[],steps:[
+        {title:"Find the footprint",quantity:"A",cue:"base",targets:["prism"],why:"The base spans the width and depth."},
+        {title:"Sweep the base through the height",quantity:"V",cue:"full",targets:["prism"],
+          why:"Every layer has the same area $A$. Stack the layers through height $h$.",unitsCheck:"m² × m → m³"}
+      ]}}
+  ];
+  const scene=await reply(page,await ask(page,"Build volume from area."),0,commands,"Watch the base become a volume.");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const label=page.locator('#study-stage [data-object-id="level"]');
+  await label.waitFor();
+  const y=async()=>Math.round((await label.boundingBox()).y);
+  await sleep(400);
+  const base=await y();
+  const next=page.getByRole("button",{name:"Next equation"});
+  await next.click();
+  const samples=new Set();
+  for(let i=0;i<14;i++){samples.add(await y());await sleep(90)}
+  assert.ok(samples.size>=3,"Expected intermediate geometry, saw "+[...samples]);
+  assert.ok(Math.abs(await y()-base)>12);
+  await page.screenshot({path:resolve(evidence,"volume.png")});
+  await page.keyboard.press("ArrowLeft");
+  await sleep(180);
+  await page.keyboard.press("ArrowRight");
+  await sleep(1300);
+  assert.ok(Math.abs(await y()-base)>12);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.keyboard.press("ArrowLeft");
+  await sleep(200);
+  assert.ok(Math.abs(await y()-base)<=1);
+  assert.deepEqual(await read("scene_inspect"),scene);
+  assert.deepEqual(errors,[]);
+  console.log("Interpolated derivation, rapid reversal, reduced motion and unchanged scene passed",samples.size);
+}
+
 async function exerciseEquations(page){
   const commands=JSON.parse(await readFile(resolve(root,"docs/benchmarks/equations.json"),"utf8"));
   await page.emulateMedia({reducedMotion:"reduce"});
   await desktop.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1500,900));
   const turnId=await ask(page,"Why does flow speed change in a narrower pipe?");
   const preview=await call("coach_preview",{turnId,baseRevision:0,commands,
-    text:"Start with outlet area. Follow the highlighted cross-section, then step to the speed equation."});
+    text:String.raw`Follow the highlighted outlet. At constant $Q$, the mean speed $v=\frac{Q}{A}$ rises as the area shrinks.`});
   assert.equal(preview.structuredContent?.status,"ready",preview.structuredContent?.message);
   assert.equal(preview.structuredContent.view.views[0].step,0);
   const published=await call("coach_present",{previewId:preview.structuredContent.previewId});
@@ -525,8 +602,12 @@ async function exerciseEquations(page){
   const math=panel.locator("math");
   const check=async(step,value,width)=>{
     await page.waitForFunction(value=>document.querySelector("#study-stage math")?.textContent.includes(value),value,{timeout:4000});
+    const viewport=await page.locator("#study-world").boundingBox();
+    const side=await panel.boundingBox();
+    assert.equal(await page.evaluate(()=>innerWidth),width);
+    assert.ok(side.x>=viewport.x+viewport.width-1 && side.x+side.width<=width+1,"Equation must sit beside the canvas");
     const state=await waitUntil(()=>read("scene_observe"),s=>s.view?.views[0]?.step===step &&
-      s.view.views[0].width===width,"Expected the active formula step");
+      s.view.views[0].width===Math.round(viewport.width),"Expected the active formula step");
     assert.equal(await math.locator("mfrac").count(),1);
     const size=await math.evaluate(el=>[el.getBoundingClientRect().width,el.parentElement.clientWidth,el.parentElement.scrollHeight,el.parentElement.clientHeight,el.parentElement.scrollWidth,getComputedStyle(el.parentElement).maxHeight,el.getBoundingClientRect().height,getComputedStyle(el).display]);
     if(size[0]>size[1]+1 || size[2]>size[3]+1)await page.screenshot({path:resolve(evidence,"equation-overflow.png")});
@@ -538,6 +619,9 @@ async function exerciseEquations(page){
     console.log(width,step,value,context.equation);
   };
   await check(0,"1.131",1500);
+  await page.locator("#study-reply .katex mfrac").waitFor({state:"attached",timeout:5000});
+  assert.equal(await page.locator("#study-reply .katex").count(),2);
+  await page.evaluate(()=>document.fonts.ready);
   assert.equal(await math.locator("msup").count(),1);
   await page.screenshot({path:resolve(evidence,"area-step.png")});
   await page.keyboard.press("ArrowRight");
@@ -559,8 +643,142 @@ async function exerciseEquations(page){
   assert.deepEqual(await read("scene_inspect"),narrowed);
   await reply(page,await ask(page,"Remove the equations."),narrowed.revision,[{op:"model",model:null}],"The last geometry stays in place.");
   await panel.waitFor({state:"hidden"});
+  const unsafe=String.raw`Keep $\href{https://example.invalid}{x}$ and $\badCommand{x}$ literal. <img src=x>`;
+  await reply(page,await ask(page,"Keep the text literal."),narrowed.revision+1,[],unsafe);
+  assert.equal(await page.locator("#study-reply a, #study-reply img, #study-reply .katex").count(),0);
   assert.deepEqual(errors,[]);
   console.log("Equation steps passed.");
+}
+
+// Replay captured live outputs in isolation to check layout and real slider edits.
+async function exerciseQuestions(page){
+  const {prepareInteractive}=await import("../build/node/src/runtime/interactive-draft.js");
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const captures=process.env.AXIOM_QUESTIONS_DIR??"test-results/questions";
+  const requested=process.argv.filter(a=>/^question-\d+$/.test(a));
+  for(const name of requested.length?requested:["question-1","question-2"]){
+    const {scene,state}=JSON.parse(await readFile(resolve(root,captures,name+".json"),"utf8"));
+    assert.equal(scene.revision,1,"Use a completed live capture for "+name);
+    const commands=[{op:"clear"},{op:"camera",camera:scene.camera},
+      ...scene.objects.map(object=>({op:"add",object})),
+      ...scene.model?[{op:"model",model:scene.model}]:[],
+      ...scene.explore?[{op:"explore",explore:scene.explore}]:[],
+      {op:"inspect",...scene.inspection}];
+    for(const width of [1280,800]){
+      await desktop.evaluate(({BrowserWindow},w)=>BrowserWindow.getAllWindows()[0].setContentSize(w,720),width);
+      await sleep(350);
+      const turnId=await ask(page,"Replay "+name);
+      const current=await read("scene_inspect");
+      const prepared=prepareInteractive(current,commands);
+      const preview=await call("coach_preview",{turnId,baseRevision:current.revision,commands:prepared,text:state.reply.text,recovery:{fit:true}});
+      const result=preview.structuredContent;
+      assert.equal(result?.status,"ready",JSON.stringify(result?.attempts??preview.content).slice(0,500));
+      const receipt=(await call("coach_present",{previewId:result.previewId})).structuredContent.receipt;
+      assert.ok(receipt.ok);
+      const caption=page.locator("#study-reply");
+      await caption.filter({hasText:state.reply.text}).waitFor();
+      await sleep(650);
+      await page.screenshot({path:resolve(evidence,name+"-"+width+".png")});
+      if(!scene.explore)continue;
+      const panel=await page.locator(".exploration-panel").boundingBox();
+      assert.ok(panel.y+panel.height<=(await caption.boundingBox()).y,"Controls overlap the caption");
+      const sliders=page.locator(".exploration input");
+      for(let i=0;i<await sliders.count();i++){
+        const before=await read("scene_inspect");
+        const slider=sliders.nth(i);
+        await slider.press(await slider.evaluate(e=>e.value===e.max)?"ArrowLeft":"ArrowRight");
+        const after=await waitUntil(()=>read("scene_inspect"),s=>s.revision>before.revision,"Slider did not commit");
+        assert.notDeepEqual(after.model.inputs,before.model.inputs);
+        assert.notDeepEqual(after.objects,before.objects);
+        if(await sliders.count()===1){
+          const end=async key=>{
+            const revision=(await read("scene_inspect")).revision;
+            const reached=await slider.evaluate((el,key)=>el.value===(key==="Home"?el.min:el.max),key);
+            await slider.press(key);
+            const next=await waitUntil(()=>read("scene_inspect"),s=>reached || s.revision>revision,"Limit did not commit");
+            await sleep(350);
+            await page.screenshot({path:resolve(evidence,name+"-"+width+"-"+key+".png")});
+            return next.objects;
+          };
+          const low=await end("Home"),high=await end("End");
+          assert.notDeepEqual(low,high,"Control limits produced identical drawings");
+          for(const item of low.filter(o=>o.geometry.kind==="profile" && o.finish==="water" &&
+            scene.model.bindings.some(b=>b.id===o.id && b.path.startsWith("geometry.outline."))))
+            assert.notDeepEqual(item.geometry,high.find(o=>o.id===item.id).geometry,"Bound profile did not respond");
+        }
+      }
+      console.log(name,width,"layout passed and controls changed geometry or labels");
+    }
+  }
+  assert.deepEqual(errors,[]);
+}
+
+async function exerciseComposition(page){
+  await page.emulateMedia({reducedMotion:"reduce"});
+  const size=async(w,h)=>desktop.evaluate(({BrowserWindow},[w,h])=>BrowserWindow.getAllWindows()[0].setContentSize(w,h),[w,h]);
+  const shot=async name=>{await sleep(400);await page.screenshot({path:resolve(evidence,"compose-"+name+".png")})};
+  const tool=async(name,args)=>{
+    const r=await call(name,args);
+    assert.ok(!r.isError,JSON.stringify(r.content).slice(0,500));
+    return r.structuredContent;
+  };
+  await size(800,720);
+  await shot("idle-small");
+  await size(1500,900);
+  await shot("idle");
+  const commands=JSON.parse(await readFile(resolve(root,"docs/benchmarks/beam-live.json"),"utf8"));
+  const inspect=commands.pop();
+  const plots=["shear","moment"];
+  const overlap=plots.map(id=>({op:"transform",id,position:[-5,-1.18,0]}));
+  // Establish the faulty scene explicitly in the isolated profile for before/after evidence.
+  const before=await reply(page,await ask(page,"Show the test fixture."),0,
+    [...commands,{op:"set",name:"P",value:20},{op:"set",name:"a",value:5},...overlap,inspect],"Both plots occupy the same space.");
+  await shot("before");
+  for(const [w,h] of [[1500,900],[800,720]]){
+    await size(w,h);
+    await sleep(250);
+    const prior=await read("scene_inspect");
+    const turnId=await ask(page,"Can I see both diagrams clearly at "+w+" pixels?");
+    const compose={plots,caption:"Read shear and moment {{layout}} the beam. Peak moment is {{beamPeak}} at {{beamPeakX}}."};
+    const draft={turnId,baseRevision:prior.revision,text:"Inspect the diagrams.",commands:[...overlap,inspect],recovery:{compose}};
+    const result=await tool("coach_preview",draft);
+    console.log(w,result.attempts,result.composition);
+    assert.equal(result.attempts[0].status,"review");
+    assert.match(result.attempts[0].reason,/overlaps/);
+    assert.equal(result.status,"ready",result.message);
+    assert.match(result.composition.text,/50 kN·m at 5 m/);
+    assert.deepEqual(result.composition.edits.map(e=>e.op),["transform","transform","camera"]);
+    assert.deepEqual(await read("scene_inspect"),prior);
+    assert.deepEqual(result.view.views[0].warnings??[],[]);
+    const {receipt}=await tool("coach_present",{previewId:result.previewId});
+    assert.ok(receipt.ok);
+    const stationary=s=>s.objects.filter(o=>!plots.includes(o.id));
+    assert.deepEqual(stationary(receipt.scene),stationary(before));
+    assert.deepEqual(receipt.scene.model,before.model);
+    assert.equal(receipt.scene.revision,prior.revision+1);
+    await page.locator("#study-reply").filter({hasText:result.composition.text}).waitFor({timeout:4000});
+    await shot("after-"+w);
+    assert.equal((await tool("coach_present",{previewId:result.previewId})).receipt.ok,false);
+  }
+  const prior=await read("scene_inspect");
+  const turnId=await ask(page,"Can I see both columns?");
+  const columns=["central","other"].map((id,i)=>({op:"add",object:{id,label:id,
+    geometry:{kind:"box",size:[2,2,1]},position:[8*i,0,0]}}));
+  const draft={turnId,baseRevision:prior.revision,text:"Both columns are visible.",
+    commands:[{op:"clear"},...columns,{op:"camera",camera:{eye:[0,0,6],target:[0,0,0]}},
+      {op:"inspect",targets:["central"]}]};
+  const unsafe=await tool("coach_preview",{...draft,recovery:{compose:{plots:["central"]}}});
+  assert.equal(unsafe.status,"invalid");
+  assert.match(unsafe.message,/ungrouped plots/);
+  const frame=await tool("coach_preview",{...draft,recovery:{compose:{plots:[]}}});
+  assert.equal(frame.status,"ready",JSON.stringify(frame.attempts));
+  assert.deepEqual(frame.attempts.map(a=>a.strategy),["original","frame"]);
+  assert.deepEqual(frame.composition.edits.map(e=>e.op),["camera"]);
+  assert.deepEqual(await read("scene_inspect"),prior);
+  const {receipt}=await tool("coach_present",{previewId:frame.previewId});
+  assert.deepEqual(receipt.scene.objects.map(o=>o.position),columns.map(c=>c.object.position));
+  assert.deepEqual(errors,[]);
+  console.log("Composition replay passed.");
 }
 
 async function exercisePreview(page){
@@ -772,6 +990,8 @@ async function exerciseLearner(page) {
   await sleep(360);
   assert.ok(!before.equals(await page.locator("#horizon").screenshot()), "Horizon should respond in perspective");
   const first = await ask(page, "Can you show a small plate and the point where an upright starts?");
+  await sleep(1050);
+  await page.screenshot({path:resolve(evidence,"globe-charge.png")});
   const caption = "The upright meets the plate at this point.";
   const built = await reply(page, first, 0, [
     { op: "title", title: "Plate with an upright" },
@@ -883,6 +1103,9 @@ async function exerciseLearner(page) {
   const view = initial.view.views[0];
   const distance = view.objects[0].framing.widthPx < .52 * view.width ? 8 : 10;
   const follow = await ask(page,"Slice it along its length and shrink the outlet to half its diameter.");
+  await page.locator("#app[data-waiting-globe]").waitFor({timeout:3000});
+  await sleep(650);
+  await page.screenshot({path:resolve(evidence,"followup-charge.png")});
   const sliced = await reply(page,follow,whole.revision,[
     {op:"camera",camera:{eye:[1.7,1.3,distance],target:[0,0,0]}},
     {op:"cut",id:"passage",cut:{axis:"z",offset:0,keep:"negative"}},
@@ -1063,13 +1286,18 @@ try {
   await mkdir(evidence, { recursive: true });
   const page = await launch();
   await page.locator('#app[data-mode="idle"]').waitFor();
-  if(process.argv.includes("--fields")) await exerciseFields(page);
+  if(await page.locator("#app[data-intro]").count())await page.keyboard.press("Escape");
+  if(process.argv.includes("--questions")) await exerciseQuestions(page);
+  else if(process.argv.includes("--light")) await exerciseLight(page);
+  else if(process.argv.includes("--compose")) await exerciseComposition(page);
+  else if(process.argv.includes("--fields")) await exerciseFields(page);
   else if(process.argv.includes("--diagrams")) await exerciseDiagrams(page);
   else if(process.argv.includes("--multi")) await exerciseMulti(page);
   else if(process.argv.includes("--handles")) await exerciseHandles(page);
   else if(process.argv.includes("--explore")) await exerciseExplore(page);
   else if(process.argv.includes("--detail")) await exerciseDetail(page);
   else if(process.argv.includes("--equations")) await exerciseEquations(page);
+  else if(process.argv.includes("--flow")) await exerciseFlow(page);
   else if(process.argv.includes("--inputs")) await exerciseInputs(page);
   else if(process.argv.includes("--preview")) await exercisePreview(page);
   else await exerciseLearner(page);

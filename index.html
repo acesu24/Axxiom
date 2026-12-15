@@ -5,16 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#060b13" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <style>html,body { background:black } #app[data-intro="black"] { opacity:0 }</style>
     <link rel="stylesheet" href="/src/renderer/styles.css" />
     <title>AXIOM | Spatial Learning</title>
   </head>
   <body>
-    <div id="app" class="experience" data-mode="idle">
+    <div id="app" class="experience" data-mode="idle" data-intro="black">
+      <div id="opening-title" aria-hidden="true"><span>Welcome to Axiom</span></div>
       <canvas id="horizon" aria-hidden="true"></canvas>
       <canvas id="world" aria-hidden="true"></canvas>
       <div id="study-stage" class="study-stage" hidden>
         <canvas id="study-world" role="img" aria-label="Interactive 3D lesson"></canvas>
         <div id="study-labels" class="study-labels"></div>
+        <div id="axis-gizmo" class="axis-gizmo" title="3D orientation axes · Click X/Y/Z to snap view, double-click center to reset"></div>
         <div id="study-fallback" class="study-fallback" hidden>
           <p>The 3D view is unavailable. The scene notes are below.</p>
           <ul id="study-notes"></ul>
@@ -34,7 +37,10 @@
           <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
           AXIOM
         </div>
-        <div class="connection" id="provider-label" aria-live="polite"></div>
+        <div class="identity-right">
+          <button type="button" class="model-badge" id="model-badge" hidden title="Switch live AI model (/model)"></button>
+          <div class="connection" id="provider-label" aria-live="polite"></div>
+        </div>
       </header>
       <div id="spatial-labels" class="spatial-labels" aria-hidden="true">
         <span class="spatial-tag teal" data-spatial-label="centroid">CENTROIDAL AXIS</span>
@@ -63,20 +69,162 @@
         </div>
         <p class="checkpoint" id="checkpoint" hidden></p>
       </main>
-      <p id="study-reply" class="study-reply" aria-live="polite" hidden></p>
+      <aside id="study-reply" class="study-reply" data-output-style="hud" data-dock="bl" aria-live="polite" hidden>
+        <div class="reply-chrome" id="reply-chrome">
+          <div class="reply-badge">
+            <span class="reply-pulse" aria-hidden="true"></span>
+            <span class="reply-kicker" id="reply-kicker">AXIOM</span>
+          </div>
+          <div class="reply-actions">
+            <button type="button" class="reply-btn" id="reply-dock" title="Dock to next corner" hidden>BL</button>
+            <button type="button" class="reply-btn" id="reply-copy" title="Copy explanation" hidden>Copy</button>
+            <button type="button" class="reply-btn" id="reply-collapse" title="Collapse or expand">–</button>
+            <button type="button" class="reply-btn" id="reply-hide" title="Hide explanation (H)">H</button>
+          </div>
+        </div>
+        <div class="reply-body" id="reply-body"></div>
+      </aside>
+      <button type="button" class="reply-restore-pill" id="reply-restore-pill" title="Show AXIOM explanation (H)" hidden>
+        <span class="reply-pulse" aria-hidden="true"></span>
+        <span>Show note</span>
+        <kbd>H</kbd>
+      </button>
+      <aside class="source-compare" id="source-compare" aria-label="Source problem figure" hidden>
+        <div class="source-compare-head">
+          <span id="source-compare-title">Source figure</span>
+          <button type="button" class="source-compare-close" id="source-compare-close" aria-label="Hide source figure">×</button>
+        </div>
+        <img id="source-compare-img" alt="Attached source problem figure" hidden />
+        <p id="source-compare-doc" class="source-compare-doc" hidden></p>
+      </aside>
       <div class="stage-status" id="stage-status" role="status" aria-live="polite"></div>
       <footer class="controls">
         <p class="orbit-hint" id="orbit-hint" hidden>Drag to orbit</p>
         <button class="footer-button" id="stop" type="button" hidden><kbd>Esc</kbd><span>Interrupt</span></button>
+        <button class="footer-button" id="replay-motion" type="button" title="Replay 3D physics animation (R)" hidden>
+          <kbd>R</kbd><span>Replay</span>
+        </button>
+        <button class="footer-button" id="toggle-source" type="button" aria-pressed="false" title="Compare attached source figure" hidden>
+          <span>Source</span>
+        </button>
+        <button class="footer-button" id="toggle-sound" type="button" aria-pressed="true" title="Toggle ambient sound &amp; effects">
+          <span id="sound-label">Sound</span>
+        </button>
+        <button class="footer-button" id="open-settings" type="button" aria-expanded="false" aria-controls="settings-modal" title="AXIOM Settings (/settings)">
+          <span>Settings</span>
+        </button>
         <button class="footer-button" id="toggle-console" type="button" aria-expanded="false" aria-controls="console">
           <kbd>&#96;</kbd><span>Ask AXIOM</span>
         </button>
       </footer>
+      <section class="settings-modal" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+        <div class="settings-card">
+          <header class="settings-head">
+            <div>
+              <h2 id="settings-title">AXIOM Settings</h2>
+              <p class="settings-sub">Spatial environment, audio, 3D performance &amp; coaching</p>
+            </div>
+            <button type="button" class="settings-close" id="close-settings" aria-label="Close settings">×</button>
+          </header>
+          <div class="settings-body">
+            <div class="settings-group">
+              <h3>Theme &amp; Color Palette</h3>
+              <div class="theme-grid" id="theme-grid"></div>
+            </div>
+            <div class="settings-group">
+              <h3>AI Output Text Style</h3>
+              <div class="output-style-grid" id="output-style-grid"></div>
+            </div>
+            <div class="settings-group">
+              <h3>Audio &amp; Mystery Soundscape</h3>
+              <label class="settings-row">
+                <span>Sound &amp; Ambient FX</span>
+                <input type="checkbox" id="set-sound" checked />
+              </label>
+              <label class="settings-row">
+                <span>Ambient Drone Volume <output id="set-amb-val">65%</output></span>
+                <input type="range" id="set-amb" min="0" max="100" value="65" />
+              </label>
+              <label class="settings-row">
+                <span>Sound FX Volume <output id="set-sfx-val">85%</output></span>
+                <input type="range" id="set-sfx" min="0" max="100" value="85" />
+              </label>
+            </div>
+            <div class="settings-group">
+              <h3>3D Graphics &amp; Performance</h3>
+              <label class="settings-row">
+                <span>Axiom Models</span>
+                <select id="set-model">
+                  <option value="axiom">Axiom</option>
+                  <option value="ayala">Alaya</option>
+                </select>
+              </label>
+              <label class="settings-row">
+                <span>Render Quality</span>
+                <select id="set-quality">
+                  <option value="performance">Performance (Fastest)</option>
+                  <option value="balanced" selected>Balanced (Recommended)</option>
+                  <option value="high">High (Crisp HiDPI)</option>
+                </select>
+              </label>
+              <label class="settings-row">
+                <span>Real-Time Soft Shadows</span>
+                <input type="checkbox" id="set-shadows" checked />
+              </label>
+              <label class="settings-row">
+                <span>Living Animated Horizon</span>
+                <input type="checkbox" id="set-horizon" checked />
+              </label>
+              <label class="settings-row">
+                <span>3D Axis Gizmo (X / Y / Z)</span>
+                <input type="checkbox" id="set-axes" checked />
+              </label>
+            </div>
+            <div class="settings-group">
+              <h3>AI Coach &amp; Units</h3>
+              <label class="settings-row">
+                <span>AI Coach Model (<code>/model</code>)</span>
+                <select id="set-ai-model">
+                  <option value="gemini-4-neon-low">Gemini 4 Neon (Low)</option>
+                </select>
+              </label>
+              <label class="settings-row">
+                <span>Default Unit System</span>
+                <select id="set-units">
+                  <option value="SI" selected>SI Metric (m, kN, kPa)</option>
+                  <option value="Imperial">US Imperial (ft, kip, psi)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <footer class="settings-foot">
+            <button type="button" class="settings-btn" id="settings-home">Return to Globe (/home)</button>
+            <button type="button" class="settings-btn" id="replay-opening">Replay Opening</button>
+            <button type="button" class="settings-btn subtle" id="settings-reset">Reset Defaults</button>
+          </footer>
+        </div>
+      </section>
+      <section class="help-modal" id="help-modal" role="dialog" aria-label="AXIOM Slash Commands" hidden>
+        <div class="settings-card help-card">
+          <header class="settings-head">
+            <div>
+              <h2>AXIOM Commands</h2>
+              <p class="settings-sub">Type any slash command in the Ask AXIOM console</p>
+            </div>
+            <button type="button" class="settings-close" id="close-help" aria-label="Close commands">×</button>
+          </header>
+          <ul class="help-list" id="help-list"></ul>
+        </div>
+      </section>
       <section class="console-shell" id="console" aria-label="AXIOM console" inert>
+        <div class="slash-menu" id="slash-menu" role="listbox" aria-label="Slash commands" hidden></div>
         <form class="console-form" id="console-form">
           <span class="command-glyph" aria-hidden="true">›</span>
           <label class="sr-only" for="question">Ask AXIOM</label>
           <input id="question" name="question" type="text" maxlength="2000" placeholder="Teach me the parallel axis theorem" autocomplete="off" spellcheck="false" />
+          <input id="figure-input" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" hidden />
+          <button type="button" class="console-attach" id="attach-figure" aria-label="Attach figure, screenshot or PDF" title="Attach or paste a problem figure or PDF (PNG, JPEG, WebP, PDF)">Figure</button>
+          <button type="button" class="console-pill" id="figure-pill" hidden title="Remove attached figure"></button>
           <button type="submit" class="console-submit" aria-label="Send question"><span>Send</span><kbd>↵</kbd></button>
           <button type="button" class="console-dismiss" id="dismiss-console" aria-label="Close console">×</button>
         </form>

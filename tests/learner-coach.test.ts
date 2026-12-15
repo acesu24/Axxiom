@@ -163,7 +163,8 @@ test("the learner MCP exposes read tools and responds to a question through a gu
     try {
       const catalog = await client.listTools();
       assert.deepEqual(catalog.tools.map(tool => tool.name).sort(), [
-        "beam_analyze", "coach_present", "coach_preview", "coach_read", "coach_respond", "scene_inspect", "scene_observe", "scene_verify", "section_analyze",
+        "beam_analyze", "cele_analyze", "coach_present", "coach_preview", "coach_read", "coach_respond",
+        "engine_reflect", "scene_capabilities", "scene_exec", "scene_import_mesh", "scene_inspect", "scene_measure", "scene_observe", "scene_read_snapshot", "scene_snapshot", "scene_verify", "section_analyze",
       ]);
       await coach.ask("What does a plate represent?");
       const question = await client.callTool({ name: "coach_read", arguments: {} });

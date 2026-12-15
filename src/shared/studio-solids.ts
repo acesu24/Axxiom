@@ -165,6 +165,80 @@ function prismSection(
   fan(output, points.sort((a, b) => angle(a) - angle(b)));
 }
 
+function inferMeshCap(
+  output: number[],
+  points: Vec3[],
+  faces: Vec3[],
+  signed: (point: Vec3) => number,
+  tangent: Vec3,
+  bitangent: Vec3,
+): void {
+  const segments3D: [Vec3, Vec3][] = [];
+  for (const [ia, ib, ic] of faces) {
+    const tri: [Vec3, Vec3, Vec3] = [points[ia], points[ib], points[ic]];
+    const d = [signed(tri[0]), signed(tri[1]), signed(tri[2])];
+    const hits: Vec3[] = [];
+    for (let i = 0; i < 3; i++) {
+      const j = (i + 1) % 3;
+      if (d[i] === 0) hits.push(tri[i]);
+      else if (d[i] * d[j] < 0) hits.push(intersection(tri[i], tri[j], d[i], d[j]));
+    }
+    if (hits.length < 2) continue;
+    const unique: Vec3[] = [hits[0]];
+    for (let k = 1; k < hits.length; k++) {
+      const prev = unique.at(-1)!;
+      if (Math.hypot(hits[k][0] - prev[0], hits[k][1] - prev[1], hits[k][2] - prev[2]) > 1e-5) {
+        unique.push(hits[k]);
+      }
+    }
+    if (unique.length === 2) segments3D.push([unique[0], unique[1]]);
+  }
+  if (segments3D.length < 3) return;
+  const key = (p: Vec3) => `${Math.round(p[0] * 1e4)},${Math.round(p[1] * 1e4)},${Math.round(p[2] * 1e4)}`;
+  const adj = new Map<string, Array<{ to: string; point: Vec3; used: boolean }>>();
+  const coords = new Map<string, Vec3>();
+  for (const [a, b] of segments3D) {
+    const ka = key(a), kb = key(b);
+    if (ka === kb) continue;
+    coords.set(ka, a);
+    coords.set(kb, b);
+    if (!adj.has(ka)) adj.set(ka, []);
+    if (!adj.has(kb)) adj.set(kb, []);
+    adj.get(ka)!.push({ to: kb, point: b, used: false });
+    adj.get(kb)!.push({ to: ka, point: a, used: false });
+  }
+  const visitedEdges = new Set<string>();
+  const edgeId = (a: string, b: string) => a < b ? `${a}|${b}` : `${b}|${a}`;
+  for (const startKey of adj.keys()) {
+    const loop: Vec3[] = [];
+    let curr = startKey;
+    while (true) {
+      const edges = adj.get(curr);
+      const next = edges?.find(e => !visitedEdges.has(edgeId(curr, e.to)));
+      if (!next) break;
+      visitedEdges.add(edgeId(curr, next.to));
+      loop.push(coords.get(curr)!);
+      curr = next.to;
+      if (curr === startKey) break;
+      if (loop.length > 1024) break;
+    }
+    if (curr !== startKey || loop.length < 3) continue;
+    const loop2d = loop.map(p => new Vector2(dot(p, tangent), dot(p, bitangent)));
+    if (ShapeUtils.isClockWise(loop2d)) {
+      loop2d.reverse();
+      loop.reverse();
+    }
+    try {
+      const tris = ShapeUtils.triangulateShape(loop2d, []);
+      for (const [i, j, k] of tris) {
+        output.push(...loop[i], ...loop[j], ...loop[k]);
+      }
+    } catch {
+      /* Skip degenerate or self-intersecting non-manifold cut loops cleanly. */
+    }
+  }
+}
+
 export function solidTriangles(geometry: Cuttable, cut: StudioCut | null): { shell: number[]; section: number[]; values?:number[] } {
   const shell: number[] = [];
   const section: number[] = [];
@@ -201,6 +275,9 @@ export function solidTriangles(geometry: Cuttable, cut: StudioCut | null): { she
     const out:number[]=[];
     for (const [a,b,c] of faces) shellTriangle(shell,[points[a],points[b],points[c]],signed,
       values?{values:[values[a],values[b],values[c]],out}:undefined);
+    if (signed && faces.length >= 4 && (!values)) {
+      inferMeshCap(section, points, faces, signed, tangent, bitangent);
+    }
     return values?{shell,section,values:out}:{shell,section};
   }
   if (geometry.kind === "sweep") {

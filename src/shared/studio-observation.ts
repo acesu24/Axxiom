@@ -36,6 +36,8 @@ const viewport = z.strictObject({
     raster: z.strictObject({
       width:z.number().int().min(1).max(256),height:z.number().int().min(1).max(256),
       coverage:z.array(z.strictObject({id,pixels:z.number().int().min(0).max(65536)})).max(8),
+      silhouettes:z.array(z.strictObject({id,total:z.number().int().positive().max(65536),
+        shown:z.number().int().nonnegative().max(65536)})).max(8).optional(),
     }).optional(),
     samples: z.array(z.strictObject({id, tested:z.number().int().min(0).max(12), clear:z.number().int().min(0).max(12)})).max(8),
   }).optional(),
@@ -44,6 +46,7 @@ const viewport = z.strictObject({
   camera,
   objects: z.array(z.strictObject({
     id,
+    bounds:z.tuple([vector,vector]).refine(([lo,hi])=>lo.every((v,i)=>v<=hi[i])).optional(),
     framing: z.strictObject({
       widthPx: z.number().int().min(0).max(32768),
       heightPx: z.number().int().min(0).max(32768),

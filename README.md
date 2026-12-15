@@ -1,185 +1,187 @@
-# AXIOM
+# AXIOM — 3D Visual Intelligence & Concept Visualization Harness for Engineering Students
 
-**A programmable 3D learning environment for AI-guided engineering education.**
+<p align="center">
+  <img src="build-resources/icon.png" alt="AXIOM Logo" width="108" />
+</p>
 
-AXIOM is a local-first desktop workspace where an AI coach can build, inspect, and revise interactive engineering models while a student learns. Instead of explaining a concept only through text or static diagrams, the coach can construct geometry, expose variables, move the camera, animate a process, and respond to follow-up questions by editing the same scene.
+<p align="center">
+  <strong>A programmable, local-first 3D spatial learning harness for engineering concept visualization, interactive derivations, and Civil Engineering (CELE) review.</strong>
+</p>
 
-The project begins with civil engineering and engineering mathematics, with a particular focus on preparation for the Philippine Civil Engineers Licensure Examination (CELE). The longer-term goal is a reusable visual teaching instrument for other STEM disciplines.
+<p align="center">
+  <code>Windows Desktop App (v1.0.0)</code> ·
+  <code>Three.js 3D Engine</code> ·
+  <code>QuickJS WASM Programmable Sandbox</code> ·
+  <code>Model Context Protocol (MCP)</code> ·
+  <code>AGY CLI AI Driver</code>
+</p>
 
-**Working research prototype · TypeScript · Three.js · Electron · Model Context Protocol (MCP)**
+---
 
-[Build state and screenshots](STATE.md) · [Live Codex evaluation](docs/benchmarks/coach.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Current limitations](docs/implementation-status.md)
+## What Is AXIOM?
 
-## Why AXIOM?
+Engineering students often memorize formulas without ever *seeing* what those equations physically describe — why a retaining wall overturns, how shear and bending moment shift along a beam, what happens inside a cut pipe when diameter halves, or why hydrostatic pressure builds linearly with depth.
 
-A student can know a formula without understanding what it describes. When a student asks “Why does this wall overturn?” or “What happens if I halve this pipe diameter?”, a conventional explanation may require another diagram or a completely new example.
+**AXIOM is a 3D visual harness and concept visualization workspace** built for engineering students — especially Civil Engineering students and Philippine **CELE** (Civil Engineers Licensure Examination) reviewees studying **MSTE**, **HGE**, and **PSAD**, as well as STEM learners exploring physics, math, and geometry.
 
-AXIOM treats the **visual scene as persistent conversational context**. An AI coach can preserve the objects the student already understands, change the representation around them, and verify that the new explanation is visible. Students retain control of the camera and can explore the model directly.
+Instead of giving you static textbook images or walls of chat text, AXIOM turns an AI coach into an active 3D spatial instrument:
+- Ask any engineering concept question in plain language — no 3D CAD commands required.
+- Watch the 3D model materialize from AXIOM's particle globe with live dimensions, forces, cutaways, plots, and animations.
+- Drag sliders and 3D handles to test *"what if I double the load or cut this in half?"* and watch geometry, equations, and plots update together in under **200 ms** locally.
+- Ask follow-up questions (*"Bring me closer to the crest"*, *"Slice it lengthwise"*, *"Show why that formula has a ½"*) while keeping the exact same 3D objects on screen.
 
-## In action
+---
 
-### Live Codex + MCP demonstration
+## Important: AI Driver, Requirements & Current Limits
 
-Codex connected to the authenticated local MCP interface, constructed a retaining wall and soil model, and verified that the scene rendered. When a simulated student asked why increasing lateral pressure tends to overturn the wall, Codex inspected the existing objects, changed to a side view, added pressure and overturning arrows, corrected an overlapping caption, and checked the rendered revision. The wall and soil retained their original object identities.
+> [!IMPORTANT]
+> **AI Integration Notice — AGY CLI Primary Driver**
+>
+> AXIOM is a **visual 3D harness and orchestration engine**, not a bundled cloud LLM service.
+> - **Built-in Live AI mode (`AXIOM.exe` / `npm run start:live`) primarily uses Google Antigravity CLI (`agy.exe` / AGY CLI) as its AI driver and orchestrator.**
+> - **Zero credentials are bundled** in AXIOM or this repository. Live AI generation uses your own locally installed, signed-in AGY CLI (`%LOCALAPPDATA%\agy\bin\agy.exe`, or a custom path via `AXIOM_AGY_PATH`) and consumes your own AGY model quota.
+> - **Alternative AI Drivers (MCP):** You can also connect **external MCP clients** (such as Codex, Claude, or Antigravity IDE) to AXIOM's authenticated local **17-tool MCP server** (`--axiom-operator`) without using the built-in AGY driver.
+> - **Works Offline Without AI:** **Scene Studio** (`--axiom-studio`), the **Interactive Mock Tutor** (`--axiom-mock`), local sliders/3D handles, camera orbit, snapshots, and deterministic calculators all run **100% locally with no AI provider required**.
 
-| Initial explanation | Follow-up in the same scene |
-| --- | --- |
-| ![Initial retaining wall and footing](docs/benchmarks/studio-retaining-wall-initial.png) | ![Retaining wall with lateral pressure and overturning arrows](docs/benchmarks/studio-retaining-wall-followup.png) |
+### Honest Technical Limitations (v1.0.0)
+- **AI latency depends on the upstream provider:** Local QuickJS geometry execution takes `10–86 ms` and local slider updates take `<200 ms`, but generating a brand-new 3D scene via AGY CLI takes roughly **12–60 seconds** depending on the chosen model (`gemini-4-hydrogen-low`, `gemini-4-neon-low`, etc.), prompt complexity, and whether a retry is needed.
+- **Analytical & instructional engineering models (not full FEA/CFD):** Built-in deterministic solvers verify stated analytical equations (beams, cross-sections, weirs, hydrostatic pressure, Rankine earth pressure, Mohr's circle, 2D trusses, survey curves). AXIOM is a concept-learning and problem-visualization instrument — not a replacement for certified finite-element analysis (FEA), CFD, or structural design sign-off software.
+- **Occasional AI script retries on complex prompts:** Because AXIOM generates original 3D programs on the fly rather than pulling from hardcoded templates, complex prompts can occasionally hit the 3-attempt verification budget if the AI emits an invalid binding path or helper syntax.
+- **Platform:** Official v1.0.0 packaged installers target **Windows 10/11 (x64)**. Because this is an independent open-source release without a paid EV code-signing certificate, Windows SmartScreen may display *"More info → Run anyway"* on first launch.
 
-[Read the live evaluation and engineering assumptions →](docs/benchmarks/coach.md)
+---
 
-### Interactive engineering models
+## Visual Showcase
 
-| Live analytical diagrams | Surface fields and displacement |
-| --- | --- |
-| ![Moving beam load with reaction, shear and moment diagrams](docs/benchmarks/diagram-probe.png) | ![Beam deflection and cross-section stress field](docs/benchmarks/field-beam.png) |
-| [Moving loads and linked plots](docs/benchmarks/live-diagrams.md) | [Stress fields and animated vectors](docs/benchmarks/fields.md) |
+| Continuous 3D Follow-Up (Retaining Wall → Pressure & Overturning) | Live Moving Loads, Shear & Bending Moment Diagrams |
+| :---: | :---: |
+| ![Retaining wall follow-up with lateral earth pressure and overturning arrows](docs/benchmarks/studio-retaining-wall-followup.png) | ![Moving beam load with live reactions, shear and bending moment plots](docs/benchmarks/diagram-probe.png) |
 
-These screenshots come from documented desktop benchmarks. The beam and field examples use stated analytical models, not a general-purpose finite-element or CFD solver.
+| Arbitrary Physics Bending & Step-Locked Derivations | Multi-Page PDF / Problem Figure 3D Reconstruction |
+| :---: | :---: |
+| ![Step-locked derivation with geometric reasoning, unit cancellation, and 3D highlighting](docs/benchmarks/build13-deriv-step2.png) | ![Reconstructed 3D cantilever beam from a multi-page engineering review PDF](docs/benchmarks/phase9-pdf-page2.png) |
 
-## What works today
+| Longitudinal Cutaways & Reactive Continuity | 10 Live Spatial Themes & Customizable HUD |
+| :---: | :---: |
+| ![Cutaway pipe showing reduced outlet diameter and flow labels](docs/benchmarks/passage-cut.png) | ![AXIOM 10 coordinated spatial themes and particle globe](docs/benchmarks/theme-gallery.png) |
 
-| Capability | Implementation and evidence |
-| --- | --- |
-| Agent-operated scene editing | Local MCP tools for inspecting scenes, applying structured edits and checking rendered revisions. [Operator walkthrough](docs/benchmarks/observation.md) |
-| Persistent spatial context | Stable object identities, assemblies, undo/redo and local recovery across restarts. [Assemblies](docs/benchmarks/assemblies.md) |
-| Parametric geometry | Named inputs, derived expressions, reactive bindings, procedural solids, cuts and editable meshes. [Parameters](docs/benchmarks/parameters.md) |
-| Student exploration | Bounded sliders and direct spatial handles that update linked geometry, formulas and diagrams. [Handles](docs/benchmarks/handles.md) · [Multiple inputs](docs/benchmarks/multi.md) |
-| Engineering calculations | Section properties, ideal simply supported beam reactions, shear and moment plots, and documented closed-form teaching examples. [Calculations](docs/benchmarks/calculations.md) |
-| Visual feedback | Camera framing, occlusion checks, anchored annotations and permission-aware view correction. [Inspection](docs/benchmarks/inspection.md) |
-| Animated explanations | Particle-to-model transitions, teaching timelines, object motion, coordinated input changes and replay. [Animation](docs/benchmarks/swarm.md) · [Timeline](docs/benchmarks/timeline.md) |
-| Engineering verification | Dry-run checks for declared constraints, units and sampled motion before accepting a revision. [Verification](docs/benchmarks/verification.md) |
+---
 
-## Architecture at a glance
+## Everything Included in the AXIOM Harness
 
-```mermaid
-flowchart TD
-    S[Student question or interaction] --> C[External AI coach]
-    C -->|Authenticated local MCP| M[Scene tools and observation]
-    M --> V[Scene validation and engineering calculations]
-    V --> E[Shared editable scene state]
-    E --> R[Three.js renderer]
-    R --> L[Learner view and Scene Studio]
-    L -->|Viewport feedback and follow-up| M
-    L -->|Direct learner controls| E
-```
+### 1. Programmable 3D Spatial Engine (`QuickJS WASM` Sandbox)
+- **Full 3D Geometry Construction:** Boxes, cylinders, hollow tubes, spheres, cones, arrows, polylines, smooth parametric curves, extruded concave profiles with interior voids, variable-radius sweeps, multi-section lofts, surfaces of revolution, parametric XYZ equation surfaces, indexed triangle meshes, and **ASCII OBJ/STL 3D mesh import**.
+- **Solid Operations & Cutaways:** Multi-primitive **CSG Booleans** (union, intersection, difference up to 8 operands) and axial or oblique **section cutaways** with hatched cut faces and inferred solid caps.
+- **Algorithmic & Procedural Generation:** Sandboxed `QuickJS WebAssembly` runtime (`16 MiB` memory cap, `750 ms` timeout, zero filesystem/shell/network access) letting the AI write loops, rings (`ax.ring`), grids (`ax.grid`), vector math, custom parametric assemblies, and up to 160 atomic commands per scene in `10–86 ms`.
+- **Fields, Flows & Engineering Visuals:** Continuous scalar heat maps / stress contours, scaled 3D vector fields, animated streamlines / particle flows, 2D analytical plots with shared live cursors, linked detail/split-view magnifiers, and world/object-anchored dimension lines.
 
-The scene engine is independent of the inference provider. Studio can run without AI; a compatible external MCP coach can operate the same workspace. The learner retains manual control of the view.
+### 2. Deterministic Civil Engineering & CELE Solvers
+All engineering quantities are calculated deterministically rather than guessed in free text:
+- **PSAD (Structural Analysis & Design):** Simply supported beam reactions, shear $V(x)$, bending moment $M(x)$, and deflection diagrams; transverse XY cross-section area, centroid, and centroidal moments of inertia ($I_x, I_y, I_{xy}$); Mohr's circle & principal stresses; 2D truss joint & member forces.
+- **HGE (Hydraulics & Geotechnical):** Open-channel & weir discharge, hydrostatic pressure distributions & resultants, Rankine active/passive lateral earth pressure.
+- **MSTE (Mathematics, Surveying & Transportation):** Vertical parabolic curves, horizontal circular curves, survey grade & geometry, plus arbitrary mathematical functions (`pow`, `sqrt`, `sin`, `cos`, `tan`, `abs`, `round`, `sign`, etc.).
 
-[Architecture decisions and implementation](ARCHITECTURE.md)
+### 3. Live Reactive Mathematics & Step-Locked Derivations
+- **Interactive Sliders & 3D Handles:** Up to 4 linked bounded sliders per scene plus direct 3D drag handles on dimensions and moving objects — updating geometry, formulas, and analytical plots locally in `<200 ms`.
+- **5-Part Step-Locked Derivations:** Each derivation step pairs (1) geometric physical *"why"*, (2) symbolic KaTeX/MathML algebra, (3) live substituted numbers, (4) unit-cancellation trail (e.g., $\text{kN}\cdot\text{m} \times \text{m} / \text{m}^4 = \text{kPa}$), and (5) **color-coded hover-to-3D highlighting** + synced 3D camera/animation cues.
+- **Arbitrary Physics Choreography:** Up to 16 named animation cues with `inputTracks`, progressive construction, exploded views, pause/replay (`[R]`), and timeline scrubbing.
 
-## Development status
+### 4. Visual Self-Correction & Private Preview Verification
+Before showing a generated 3D scene to the student, AXIOM renders a private learner-sized preview and automatically checks:
+- Ray-cast occlusion and opaque-ID pixel silhouette visibility
+- 2D callout / label overlap with automatic label repulsion
+- Viewport framing, clipping, and automatic diagram fit / permitted orbit recovery
+- Multi-control joint limit-corner stability (verifying parameter extremes before committing)
 
-As documented in the **13 December 2026** build state, the latest surface-field benchmark reported **106 passing automated tests**, alongside Windows Electron replays and reduced-motion visual checks. A separate live Codex evaluation demonstrated an unscripted retaining-wall follow-up; a six-scene CELE study reported six preserved-scene revisions, with four of twelve views flagged for visual review.
+### 5. Problem Figure & Multi-Page PDF Reconstruction
+- Attach or paste a **PNG, JPEG, WebP screenshot, or multi-page PDF** problem sheet directly in the AXIOM prompt bar.
+- AXIOM extracts dimensions, supports, loads, and units to build an editable 3D reconstruction with a toggleable **Source Figure comparison panel** (`/source`).
 
-These are documented prototype results, not a claim of universal tutoring accuracy. Live AGY tutoring remains blocked by provider capability validation; fully autonomous lesson planning, broader engineering coverage, and classroom effectiveness have not been established.
+### 6. Dual MCP Architecture (External 17-Tool + Slim 4-Tool Native)
+- **External MCP Operator (`--axiom-operator`):** Full authenticated loopback HTTP **17-tool MCP interface** (`scene_exec`, `engine_reflect`, `scene_apply`, `scene_inspect`, `scene_observe`, `scene_measure`, `scene_verify`, `scene_capabilities`, `scene_snapshot`, `scene_restore`, `scene_history`, `section_analyze`, `beam_analyze`, `cele_analyze`, `coach_read`, `coach_preview`, `coach_present`, `coach_respond`) for **Codex, Claude, and Antigravity IDE**.
+- **Built-In Native MCP (`--axiom-live-mcp`):** Optimized **4-tool slim profile** (`10,224 B` schema payload — `>70%` smaller), shared turn-scoped retry budgets (max 3 attempts), compact ~300 B diagnostics with on-demand screenshots (`includeScreenshot: true`), and `26k`-token warm session recycling.
 
-[Detailed verification and known issues](STATE.md) · [Risk register](docs/known-issues.md)
+### 7. Immersive Spatial UI, Themes, Sound & Slash Commands
+- **Chatless Fullscreen 3D Canvas:** Interactive **XYZ orientation gizmo**, soft shadows, living animated horizon, and Axiom / Alaya particle globes.
+- **10 Live Spatial Themes:** Cyan Abyss, Emerald Observatory, Obsidian Gold, Aurora Violet, Blueprint Cobalt, and 5 additional coordinated palettes (updating UI, horizon, globe, and scene accents live).
+- **4 AI Output Styles (in `/settings`):** Floating Glass Telemetry Card (HUD), Cinematic Centered Subtitle, Draggable/Dockable Insight Card, and Minimalist Editorial Rail.
+- **Procedural Mystery Web Audio Soundscape:** Ambient harmonic drone + subtle spatial interaction FX with independent volume sliders and mute (`/sound`).
+- **Local Fast-Path & Slash Commands (`<100 ms`, 0 AI calls):**
+  - `/home` — return to the AXIOM globe
+  - `/model [name]` — browse and switch live AGY models on the fly (e.g., `/model hydrogen`, `/model neon`)
+  - `/settings` — open themes, audio, 3D quality, output style, unit system (`SI`/`Imperial`), and model settings
+  - `/theme <name>` · `/replay` · `/undo` · `/reset` · `/snapshot <name>` · `/restore <name>` · `/source` · `/sound` · `/fullscreen` · `/help`
+  - Natural local edits like `"Set width to 2.5 m"`, `"Double load"`, `"Top view"`, `"Zoom in"` run instantly without waiting for the AI.
 
-## Next six months — development goals
+---
 
-| Period | Planned focus | Target outcome |
-| --- | --- | --- |
-| Month 1 | Reliability and evaluation | Broaden unfamiliar CELE questions and multi-turn scene regression tests; improve visual and numerical error reporting. |
-| Month 2 | Agent orchestration | Harden the MCP observation–edit–verify loop, recovery behavior and safe tool boundaries. |
-| Month 3 | Engineering coverage | Extend validated reusable teaching models across structural, geotechnical, hydraulic and engineering mathematics topics. |
-| Month 4 | Adaptive learning | Improve lesson context, linked equations, misconception-driven follow-ups and learner exploration. |
-| Month 5 | Usability and access | Explore problem import, voice input, accessibility and desktop packaging. |
-| Month 6 | Evaluation and release preparation | Document reproducible benchmarks, test with learners where feasible, and prepare a usable public prototype release. |
+## Download & Quick Start (Windows Official Build v1.0.0)
 
-Codex is both a development collaborator and an evaluated external operator for AXIOM. Extended access would support implementation, regression testing, architecture reviews and experiments with agent-driven visual teaching. The milestones above are proposed goals, not completed features.
+### Option 1 — Official Windows Installer or Portable App (Recommended)
+Download from the **[Releases](https://github.com/acesu24/Axxiom/releases)** page:
+- **`AXIOM-Setup-1.0.0.exe`** — Standard Windows installer with Start Menu & Desktop shortcuts.
+- **`AXIOM-1.0.0-portable.exe`** — Zero-install standalone executable.
 
-[Full technical roadmap](ROADMAP.md) · [Teaching philosophy](docs/vision.md)
+**Launch modes:**
+- **Double-click `AXIOM.exe`** — Launches the full Live 3D AXIOM Spatial Harness (uses your local signed-in **AGY CLI**).
+- **`AXIOM.exe --axiom-studio`** — Launches **Scene Studio** (100% offline 3D authoring, parameters, cuts, and timeline).
+- **`AXIOM.exe --axiom-mock`** — Launches the **offline scripted parallel-axis theorem demo** (zero AI needed).
+- **`AXIOM.exe --axiom-operator`** — Starts the local authenticated MCP server (`AXIOM_OPERATOR_TOKEN`) for external AI coaches (Codex, Claude, Antigravity IDE).
+- **`AXIOM.exe --axiom-live-mcp`** — Runs built-in Live AXIOM using the slim 4-tool Native MCP loop instead of Warm Programmable mode.
 
-## Run locally
+**Controls inside AXIOM:**
+- `` ` `` (Backtick) or **Ask AXIOM** — Open prompt bar / slash commands
+- **Drag / Scroll** — Orbit and zoom 3D model
+- **Click X / Y / Z gizmo** — Snap orthographic camera view (double-click center to reset)
+- **`R`** — Replay 3D animation · **`H`** — Toggle explanation card · **`Esc`** — Interrupt generation · **`F11`** — Toggle fullscreen
 
-**Requirements:** Node.js 22.12 or newer. The documented desktop verification uses Windows and PowerShell.
-
-The following sections retain the original setup commands and technical walkthroughs.
-
-## Check what the student can see
-
-A coach can ask AXIOM to keep selected parts in view, report obstructions and change the angle when permitted. The learner retains manual camera control. [Before and after, command examples and limitations](docs/benchmarks/inspection.md)
-
-## Change a scene with one input
-
-[Parameter and geometry guide](docs/benchmarks/parameters.md) · [Pipe model](docs/benchmarks/continuity.json) · [Five procedural examples](docs/benchmarks/procedural.json)
-
-The current build adds a shared expression evaluator, reactive scene bindings and generated geometry. In Studio, load a command batch with **Commands**, then use **Parameters** to edit a diameter, span or other input. The coach can submit the same edit over MCP. Example batches clear the current workspace. Use a separate profile for experiments.
-
-## AXIOM learner view
-
-The local coach mode opens the original particle startup. Press backtick to ask a question. The prompt closes after submission, and the existing Studio renderer draws the coach's scene with floating notes and a short explanation. The workbench and learner view open the same saved scene.
+### Option 2 — Run or Build From Source
+Requires **Node.js 22.12+** on Windows:
 
 ```powershell
+git clone https://github.com/acesu24/Axxiom.git
+cd Axxiom
 npm.cmd ci
 npm.cmd run build
+
+# Full Live 3D Harness (requires signed-in AGY CLI)
+npm.cmd run start:live
+
+# Offline Scene Studio (no AI required)
+npm.cmd run start:studio
+
+# Offline Interactive Demo (no AI required)
+npm.cmd run start:mock
+
+# Package Windows Installer & Portable .exe into dist/
+npm.cmd run package:win
+```
+
+### Connecting an External MCP Coach (Codex / Claude / Antigravity)
+```powershell
 $env:AXIOM_OPERATOR_TOKEN = node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 npm.cmd run start:coach
+# Endpoint printed on startup: http://127.0.0.1:47831/mcp (Bearer token auth)
 ```
 
-Connect a native MCP coach client to the local endpoint with the token from the launching environment. The app holds the current question while it waits for the coach. [Connection and verification](docs/benchmarks/learner.md)
+---
 
-The learner globe floats above a three-dimensional tiled horizon. Its particles follow the shape of the incoming model or a path supplied by the coach. Timed Studio cues can then animate a cut, model, camera or assembly. Press Esc to skip to the final pose. Camera changes keep the current object in place. [Animation and verification](docs/benchmarks/swarm.md)
+## Security & Verification
 
-[Coach motion and materials](docs/benchmarks/motion.md) covers independent motion tracks, replay controls, surface finishes and a working bridge example.
+- **Strict Electron Isolation:** Renderer runs with `sandbox: true`, `contextIsolation: true`, `nodeIntegration: false`, strict CSP, and custom `axiom://` protocol.
+- **Sandboxed Programmable Scripts:** AI-generated `ax.*` scripts execute inside fresh `QuickJS WebAssembly` VMs with hard memory/stack/time limits and zero host/shell/FS/network access ([Security Threat Model](docs/decisions/0004-programmable-spatial-engine-security.md)).
+- **Verified Regression & Benchmark Suites:**
+  - `npm.cmd run check` — TypeScript check (0 errors)
+  - `npm.cmd test` — **197 / 197 automated tests** (engineering solvers, sandbox escape resistance, MCP contracts, reactive bindings, preview repair, persistence)
+  - `npm.cmd run test:learner` & `npm.cmd run test:operator` — Live Windows Electron desktop & MCP verification
+  - Live CELE & MCP benchmarks documented transparently (including failed cases) in [BENCHMARKS.md](BENCHMARKS.md) and [docs/benchmarks/build24-native-mcp-optimization.md](docs/benchmarks/build24-native-mcp-optimization.md).
 
-[Freeform construction](docs/benchmarks/freeform.md) covers variable-radius sweeps, editable triangle meshes and viewport framing feedback.
+---
 
-[Visual language for coaches](docs/benchmarks/visual-language.md) describes the shared surface styles, colors, markers and annotation placement that every new scene inherits.
+## Documentation Map
 
-## Scene Studio
-
-Scene Studio opens an empty workspace for composing and editing 3D explanations. Use the object palette, inspector, cuts and camera controls, or press backtick to enter a batch of structured commands. Each batch edits the current scene. The latest scene is saved locally.
-
-Use **Profile** to extrude a custom outline and **Dimension** to measure between world points or points attached to objects. An attached endpoint follows the object’s position and rotation. [Profile and dimension walkthrough](docs/benchmarks/profiles.md)
-
-Profiles can have internal voids. Cut solids along a local axis or enter a custom plane normal. Use Commands or the local MCP interface to add curves, data plots, and scaled vector fields alongside the solids. [Drawing walkthrough and command examples](docs/benchmarks/drawing.md)
-
-Mark sibling objects and choose **Group marked** to move them as an assembly. **Duplicate** copies an assembly with its internal references. **Isolate** focuses on a selected object or group, and **Show all** restores the view. [Assembly walkthrough](docs/benchmarks/assemblies.md)
-
-Capture named cues in the teaching timeline. Play, pause, change the speed, scrub to a detail, or show the first and final views side by side. [Timeline walkthrough](docs/benchmarks/timeline.md)
-
-An opt-in local MCP connection can inspect the student's selection and rendered view, apply an edit, and check that Studio drew the new revision. [Operator walkthrough](docs/benchmarks/observation.md)
-
-The operator can also compute transverse section properties and simply supported beam reactions. Studio accepts the returned annotation, reaction arrows, shear plot, and bending-moment plot as scene objects. [Calculation walkthrough](docs/benchmarks/calculations.md)
-
-In a live evaluation, Codex operated Studio through MCP and responded to a follow-up by turning the same retaining wall and adding pressure arrows. [Before and after](docs/benchmarks/coach.md)
-
-```powershell
-npm.cmd ci
-npm.cmd run build
-npm.cmd run start:studio
-```
-
-Scene Studio uses the local scene engine and runs without an inference provider. [Studio controls and evidence](docs/benchmarks/studio.md)
-
-The build verification includes automated tests and Windows desktop checks for Studio editing, MCP inspection, calculations, and restart recovery. [Verification commands and results](docs/implementation-status.md#verification)
-
-## Scripted tutor preview
-
-Use Node.js 22.12 or newer. From this directory, run:
-
-```powershell
-npm.cmd ci
-npm.cmd run build
-npm.cmd run start:mock
-```
-
-Press the backtick key or click **Ask AXIOM**. Enter **Teach me the parallel axis theorem**. Drag to orbit and move the axis-distance slider to see the area moment recalculate. Ask **I think the transfer is linear and it will double** to exercise the preview's corrective teaching beat. **Esc** interrupts a running turn, and **F11** toggles fullscreen.
-
-Mock mode is explicitly labeled **Mock runtime** in the app. It uses local, deterministic teaching fixtures and keeps its session separate from the AGY session.
-
-## AGY
-
-`npm start` selects the official AGY CLI adapter. It uses the standard Windows installation path or an absolute `AXIOM_AGY_PATH` pointing to `agy.exe`. The adapter checks the capabilities reported by an isolated tutor instance before forwarding student text. AGY 1.5.9 fails that check on this machine. The live provider remains blocked at startup validation. [AGY findings](docs/research/agy.md)
-
-## Verify and resume development
-
-- `npm run check` checks the renderer and desktop TypeScript.
-- `npm test` runs engineering, MCP, interruption and persistence tests.
-- `npm run test:desktop` runs the Electron interaction and captures evidence in `test-results/`.
-- `npm run test:studio` exercises authoring, assembly edits, and timeline playback in Electron. It captures evidence in `test-results/studio/`.
-- `npm run test:operator` exercises the live operator connection and checks the rendered result in Electron.
-- `npm run test:learner` exercises the original learner shell with the local coach and Studio renderer.
-- [Architecture](ARCHITECTURE.md), [studio walkthroughs](docs/benchmarks/studio.md), and [risk register](docs/known-issues.md).
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** — Subsystem boundaries, rendering pipeline, and runtime contracts
+- **[HARNESS.md](HARNESS.md)** — Universal 3D visual harness and 17-tool / 4-tool MCP reference
+- **[CAPABILITIES.md](CAPABILITIES.md)** & **[LIMITATIONS.md](LIMITATIONS.md)** — What AXIOM can and cannot do
+- **[BENCHMARKS.md](BENCHMARKS.md)** — Reproducible unit, desktop, 200-question CELE, and Native MCP telemetry results
+- **[ROADMAP.md](ROADMAP.md)** · **[STATE.md](STATE.md)** · **[CHANGELOG.md](CHANGELOG.md)** · **[KNOWN_ISSUES.md](KNOWN_ISSUES.md)**

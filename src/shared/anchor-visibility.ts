@@ -35,6 +35,7 @@ export function pinInspector(camera:PerspectiveCamera, groups:ReadonlyMap<string
       const moved=(v:Vector3):Report=>({id,state:"moved",blocker,point:v.toArray()});
       if(blocker===owner)return moved(hit.point);
       const scale=Math.min(width,height);
+      let fallback:Vector3|undefined;
       for(const radius of [.025,.06,.12,.21,.32]) {
         for(let i=0;i<8;i++){
           const angle=i*Math.PI/4;
@@ -43,6 +44,7 @@ export function pinInspector(camera:PerspectiveCamera, groups:ReadonlyMap<string
           if(Math.abs(x)>.97 || Math.abs(y)>.97)continue;
           const candidate=first(x,y);
           if(!candidate || owners.get(candidate.object as Mesh)!==owner)continue;
+          fallback??=candidate.point;
           // Leave room for the circular marker, not just its centre.
           const clear=[[16/width,0],[-16/width,0],[0,16/height],[0,-16/height]].every(([dx,dy])=>{
             const neighbor=first(x+dx,y+dy);
@@ -51,6 +53,7 @@ export function pinInspector(camera:PerspectiveCamera, groups:ReadonlyMap<string
           if(clear)return moved(candidate.point);
         }
       }
+      if(fallback)return moved(fallback);
     }
     return {id,state:"blocked",blocker};
   };

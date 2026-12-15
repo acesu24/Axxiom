@@ -102,7 +102,10 @@ function evaluate(camera:PerspectiveCamera, subjects:Subject[], groups:Groups, w
     if(!sample.tested) { issues.push({id,issue:"unconfirmed"}); score+=10; }
     else if(sample.clear<sample.tested) {
       const blocker = [...obstructed].sort((a,b)=>b[1]-a[1])[0][0];
-      const intentional = sample.clear>0 && [...obstructed.keys()].every(other=>arrows.includes(other));
+      const intentional = sample.clear>0 && (
+        [...obstructed.keys()].every(other=>arrows.includes(other)) ||
+        (arrows.includes(id) && sample.clear*2>=sample.tested)
+      );
       issues.push({id,issue:sample.clear?"partial":"blocked",blocker,...(intentional && {intentional:true as const})});
       if (!intentional) score+=40*(1-sample.clear/sample.tested);
     }
@@ -142,7 +145,7 @@ export function planView(pose:StudioCamera, camera:PerspectiveCamera, groups:Gro
     const horizontal = new Vector3().crossVectors(direction,side).normalize();
     const moves:[Vector3,number][] = [[horizontal,0]];
     if (check.allowOrbit) {
-      for(const angle of [.68,-.68,1.17,-1.17]) moves.push([horizontal,angle],[side,angle]);
+      for(const angle of [.45,-.45,.82,-.82,1.35,-1.35,2.05,-2.05]) moves.push([horizontal,angle],[side,angle]);
     }
     const blocked = initial.issues.filter(issue=>issue.blocker && !issue.intentional);
     const blockerBounds = new Map<string,Box3>();
@@ -162,7 +165,8 @@ export function planView(pose:StudioCamera, camera:PerspectiveCamera, groups:Gro
     // A longer lens and proportionally greater distance reduce perspective
     // overlap without moving the diagram or changing any measured length.
     const lenses = check.diagram && blocked.length ? [1,2,4,8] : [1];
-    for(const [axis,angle,lens] of moves.flatMap(move=>lenses.map(lens=>[...move,lens] as const))) {
+    const fills=check.diagram && initial.issues.some(i=>i.issue==="small") ? [.72,.9] : [.72];
+    for(const [axis,angle,lens,fill] of moves.flatMap(move=>lenses.flatMap(lens=>fills.map(fill=>[...move,lens,fill] as const)))) {
       probe.zoom = lens;
       probe.updateProjectionMatrix();
       const back = direction.clone().applyAxisAngle(axis,angle);
@@ -173,7 +177,7 @@ export function planView(pose:StudioCamera, camera:PerspectiveCamera, groups:Gro
       let distance = .06;
       for(const point of corners(bounds)) {
         const p = point.sub(center).applyQuaternion(inverse);
-        distance = Math.max(distance,p.z+Math.max(Math.abs(p.x)/probe.aspect,Math.abs(p.y))/(tan*.72)+.02);
+        distance = Math.max(distance,p.z+Math.max(Math.abs(p.x)/probe.aspect,Math.abs(p.y))/(tan*fill)+.02);
       }
       probe.position.copy(center).addScaledVector(back,distance);
       if (distance>1000 || [...center.toArray(),...probe.position.toArray()].some(v=>Math.abs(v)>1000)) continue;

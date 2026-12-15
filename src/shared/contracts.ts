@@ -70,6 +70,7 @@ export type Usage = z.infer<typeof usageSchema>;
 export type SessionView = z.infer<typeof sessionViewSchema>;
 
 export interface AxiomBridge {
+  onVisibility?(listener:(visible:boolean)=>void):()=>void;
   load(): Promise<SessionView>;
   send(text: string): Promise<void>;
   cancel(): Promise<void>;

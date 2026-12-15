@@ -1,0 +1,48 @@
+/* The black backing survives the whole-stage power cut. */
+html:has(#app[data-intro]),body:has(#app[data-intro]) { background:#000; }
+#opening-title { display:none; }
+#app[data-intro] {
+  background:#000;
+  opacity:var(--intro-light,0);
+  --intro-globe:0;
+  --intro-floor:0;
+  --intro-title:0;
+  --intro-entry:0;
+  --intro-slide:1;
+}
+#app[data-intro]::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at center,var(--bg-mid),var(--bg-deep));
+  opacity:var(--intro-floor);
+}
+#app[data-intro] #horizon,#app[data-intro] .vignette { opacity:var(--intro-floor); }
+#app[data-intro] :is(#world,.fallback) {
+  opacity:var(--intro-globe); pointer-events:none;
+}
+#app[data-intro][data-mode="study"] :is(#world,.fallback) {
+  opacity:calc(var(--intro-globe) * (1 - var(--intro-entry)));
+}
+#app[data-intro] > :not(#horizon,#world,.fallback,.vignette,#opening-title) {
+  opacity:var(--intro-entry); pointer-events:none;
+}
+#app[data-intro] .wordmark { translate:calc(-5rem * var(--intro-slide)) 0; }
+#app[data-intro] .connection { translate:calc(5rem * var(--intro-slide)) 0; }
+#app[data-intro] .controls { translate:0 calc(4rem * var(--intro-slide)); }
+#app[data-intro] :is(.orbit-hint,.lesson,.study-reply) { translate:calc(-3rem * var(--intro-slide)) 0; }
+#app[data-intro] #opening-title {
+  position:absolute; top:81%; left:0; width:100%; display:flex; align-items:center; justify-content:center;
+  gap:clamp(.7rem,2vw,2rem); z-index:4; pointer-events:none; opacity:var(--intro-title);
+  color:#eaffff; text-shadow:0 0 6px #041521,0 0 18px color-mix(in srgb,var(--teal) 60%,transparent),0 0 44px color-mix(in srgb,var(--teal) 45%,transparent);
+  font:300 clamp(1rem,2vw,2.2rem)/1.35 "Segoe UI",system-ui,sans-serif;
+  letter-spacing:.24em;
+}
+#opening-title span { padding-left:.24em; }
+#opening-title::before,#opening-title::after {
+  content:""; height:1px; width:clamp(1rem,9vw,12rem);
+  background:linear-gradient(90deg,transparent,var(--teal));
+}
+#opening-title::after { rotate:180deg; }
+@media(prefers-reduced-motion:no-preference) {
+  #app[data-intro] #opening-title { translate:0 calc(10px * (1 - var(--intro-title))); }
+  #opening-title::before,#opening-title::after { scale:var(--intro-title) 1; }
+}

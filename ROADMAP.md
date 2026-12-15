@@ -1,5 +1,34 @@
 # AXIOM roadmap
 
+[Universal visual harness](HARNESS.md) · [Benchmarks](BENCHMARKS.md) · [200-Question Live CELE Benchmark](docs/benchmarks/live-cele-200.md) · [Changelog](CHANGELOG.md). **All 12 phases of the Master Development Brief are now implemented and live-verified (Build 11):**
+- **157 / 157 automated tests**, 0-warning code-split production build, and live Windows Electron + AGY CLI `1.5.30` verification across all 5 CELE pillars.
+- **Phase 11 speedups achieved:** Median first-view latency reduced by 57% to **19.5s** (mean **29.1s**, under the 30s complex target; warm follow-ups as fast as **8.6s**; local slider/camera edits **< 200 ms**).
+- **Phase 12 200-question unseen CELE benchmark completed:** **185 / 200 passed (92.5%)**, **HGE 50/50 (100%)**, **PSAD 50/50 (100%)**, **Ambiguous 25/25 (100%)**, **MSTE 47/50 (94%)**, **Multi-Turn Follow-Ups 17/17 (100%)**, with **0 visual/schema failures** (all 15 failures were transient provider/timeout blips, recorded honestly in [docs/benchmarks/live-cele-200.md](docs/benchmarks/live-cele-200.md)).
+- **Phase 8 & 9 live-verified:** Persistent `.memory.json` learner mastery & misconception tracking + automatic strategy shifting (`intuitive-3d` → `cutaway-section` + live slider), and built-in `start:live` PNG/JPEG/WebP/multi-page PDF (≤ 10 MB) figure reconstruction with side-by-side **Source** comparison.
+
+Optional future enhancements beyond the 12-phase core:
+1. Standalone Windows `.exe` installer packaging (electron-builder / Squirrel) for one-click distribution.
+2. Voice input / speech-to-text tutor interaction.
+3. Optional local solver expansion (e.g., indeterminate 2D frames, RC beam design ACI/NSCP).
+
+---
+
+## Historical Roadmap Archive
+
+[Visual coaching contract](docs/visual-harness.md) · [Five live questions and screenshots](docs/benchmarks/harness.md). AXIOM now checks control ranges, follows connected surfaces, places labels around geometry and measures partial visibility. All 122 automated tests passed.
+
+Next, measure repeatability across new topics and multi-turn requests. Test linked geometry at combinations of control limits and improve first-view latency.
+
+[Open-ended live questions](docs/benchmarks/natural-questions.md) · Both learner questions passed after one private correction each. The coach can revise individual commands using measured preview feedback, then try a simpler representation. Up to three CLI calls per question. All 115 automated tests passed.
+
+Next, test previously unseen questions across subjects and check how each controlled quantity affects the whole diagram at its limits.
+
+[Direct AGY coaching](docs/benchmarks/agy-direct.md) · Run `npm.cmd run start:live` or double-click **AXIOM Live.cmd**. The signed-in CLI generated and revised a force diagram through the app. Escape and scene restoration passed. All 112 automated tests passed. This opt-in mode uses real quota.
+
+[Private plot layout and camera repair](docs/benchmarks/composition.md) · The coach can let AXIOM separate overlapping diagrams, reframe offscreen objects and fill a caption from model values before presentation. The replay covered a loaded beam at two window sizes and a camera-only correction. All 109 automated tests passed. Live AGY was skipped.
+
+Next, check intermediate animation frames and slider extremes so a clear starting view stays readable during exploration.
+
 [Surface fields and animated vectors](docs/benchmarks/fields.md) · Generated surfaces can show a continuous colour scale, hover readings and magnified displacement. The beam section and parallel-plate flow replays passed, including normal and reduced-motion pixel checks. All 106 automated tests passed. Live AGY was skipped.
 
 [Live analytical diagrams](docs/benchmarks/live-diagrams.md) · Moving loads update reaction arrows, shear and bending moment. Formula plots share a cursor and follow model inputs. The desktop replay covered beam, hydrostatic and stress examples. All 102 automated tests passed. Live AGY was skipped.

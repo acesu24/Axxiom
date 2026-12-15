@@ -63,7 +63,8 @@ const generated = z.strictObject({
       drift:z.strictObject({axis:coordinateAxis,from:coordinate,to:coordinate,speed:coordinate}).optional()}),
     z.strictObject({type:z.literal("loft"),sections:z.array(z.strictObject({z:coordinate,outline:profileLoop})).min(2).max(16),subdivisions:z.number().int().min(1).max(16)}),
     z.strictObject({type:z.literal("revolve"),profile:z.array(profilePoint).min(2).max(48),solid:z.boolean(),segments:z.number().int().min(3).max(64)}),
-    z.strictObject({type:z.literal("boolean"),operation:z.enum(["union","difference","intersection"]),left:operand,right:operand}),
+    z.strictObject({type:z.literal("boolean"),operation:z.enum(["union","difference","intersection"]),left:operand,right:operand,
+      steps:z.array(z.strictObject({operation:z.enum(["union","difference","intersection"]),operand})).min(1).max(6).optional()}),
   ]),
 });
 const index = z.number().int().min(0).max(511);
@@ -154,6 +155,10 @@ const model = z.strictObject({
   steps:z.array(z.strictObject({
     title, quantity:name, targets:z.array(studioId).min(1).max(8),
     digits:z.number().int().min(0).max(8).optional(),
+    why:z.string().trim().min(1).max(160).optional(),
+    unitsCheck:z.string().trim().min(1).max(100).optional(),
+    cue:studioId.optional(),
+    termLinks:z.record(name,studioId).optional(),
   })).min(1).max(12).optional(),
   checks:z.array(z.strictObject({
     name, left:z.array(checkTerm).min(1).max(8), right:checkTerm,
@@ -262,7 +267,7 @@ const studioCommandSchema = z.discriminatedUnion("op", [
 
 export const studioRequestSchema = z.strictObject({
   baseRevision: revision,
-  commands: z.array(studioCommandSchema).min(1).max(64),
+  commands: z.array(studioCommandSchema).min(1).max(160),
 });
 
 export const studioHistorySchema = z.strictObject({

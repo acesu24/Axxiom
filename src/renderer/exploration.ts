@@ -56,7 +56,7 @@ class Control {
     private render:(scene:StudioScene)=>void,private accept:(scene:StudioScene)=>void,
     index:number,private siblingBusy:()=>boolean){
     this.range.type="range";
-    const tint=["#7ae7f9","#ffc478","#a6edaa","#c8b4ff"][index];
+    const tint=["var(--teal)","var(--amber)","color-mix(in srgb,var(--teal),#a6edaa)","color-mix(in srgb,var(--amber),#c8b4ff)"][index];
     this.root.style.setProperty("--tint",tint);
     this.handle=new DragHandle(stage,this.range,()=>!!this.saving || this.siblingBusy(),()=>this.cancel(),tint);
     this.root.className="exploration";
@@ -135,6 +135,9 @@ class Control {
     if(this.scene)this.render(this.scene);
   }
   private showValue(){
+    const min=Number(this.range.min),max=Number(this.range.max);
+    const percent=100*(this.range.valueAsNumber-min)/(max-min||1);
+    this.range.style.setProperty("--progress",percent+"%");
     const text=Number(this.range.valueAsNumber.toPrecision(6))+" "+this.input?.unit;
     this.output.textContent=text;
     this.output.title=text;

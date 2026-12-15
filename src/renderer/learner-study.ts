@@ -1,7 +1,9 @@
+import {engineeringText} from "./engineering-text";
+import type { OutputDisplay } from "./output-display";
 import { sampleStudioTimeline, studioTimelineDuration } from "../shared/studio-timeline";
 import type { SpatialRenderer } from "./spatial";
 import type { Cloud } from "./constellation";
-import type { LearnerBridge, LearnerState } from "../shared/learner-coach";
+import type { FigureAttachment, LearnerBridge, LearnerState } from "../shared/learner-coach";
 import { createStudioGraph } from "../shared/studio-graph";
 import type { StudioScene, StudioCamera } from "../shared/studio";
 import { Exploration,controlLayout } from "./exploration";
@@ -14,6 +16,7 @@ interface StudyElements {
   fallback: HTMLElement;
   notes: HTMLElement;
   reply: HTMLElement;
+  outputDisplay?: OutputDisplay;
 }
 
 export class LearnerStudy {
@@ -57,24 +60,36 @@ export class LearnerStudy {
     ];
   }
 
+  live=false;
+  get failure(){return this.state?.failure}
   async start() {
-    const { scene, state } = await this.bridge.load();
+    const { scene, state, live } = await this.bridge.load();
+    this.live=!!live;
     this.acceptScene(scene);
     this.acceptState(state);
   }
 
   get active() { return Boolean(this.scene?.objects.length); }
   get pending() { return Boolean(this.state?.pending); }
+  get progress(){
+    if(!this.live)return "Waiting for the coach…";
+    if(this.state?.pending?.stage)return `AGY · ${this.state.pending.stage}…`;
+    switch(this.state?.pending?.attempt){
+      case 2:return "AGY is revising the drawing…";
+      case 3:return "AGY is trying a simpler view…";
+      default:return "AGY is preparing the scene…";
+    }
+  }
   get animating() { return !!this.source || !!this.playback; }
   get canOrbit() { return this.active && !this.animating && !this.unavailable; }
   get ready() { return this.scene !== undefined && this.state !== undefined; }
 
-  async ask(text: string) {
+  async ask(text: string, attachment?: FigureAttachment) {
     await this.exploration.settle();
     this.finish();
     // Publish the latest selection and camera before exposing the question to the coach.
     await this.reportView();
-    this.acceptState(await this.bridge.ask(text));
+    this.acceptState(await this.bridge.ask(attachment ? { question: text, attachment } : text));
   }
 
   async cancel() {
@@ -110,13 +125,50 @@ export class LearnerStudy {
     this.elements.stage.after(stage);
     let world:StudioWorld|undefined;
     let finished=false;
-    const finish=(ok=false)=>{
+    const capturePreviewPng=()=>{
+      try {
+        if(!canvas.width || !canvas.height)return;
+        const maxWidth=512;
+        const scale=Math.min(1,maxWidth/canvas.width);
+        const w=Math.max(1,Math.round(canvas.width*scale));
+        const h=Math.max(1,Math.round(canvas.height*scale));
+        const copy=document.createElement("canvas");
+        copy.width=w;
+        copy.height=h;
+        const ctx=copy.getContext("2d");
+        if(!ctx)return;
+        ctx.drawImage(canvas,0,0,w,h);
+        const url=copy.toDataURL("image/png");
+        if(url.length<=350000)return url;
+      } catch { /* Canvas readback is optional; structured observation remains primary. */ }
+    };
+    const finish=(ok=false,screenshot?:string)=>{
       if(finished)return;
       finished=true;
       clearTimeout(timer);
       this.stopPreview=undefined;
       let view;
-      try { if(ok)view=world?.observe() }
+      let midframe:{hidden:string[];outside:string[]}|undefined;
+      try {
+        if(ok){
+          view=world?.observe();
+          if(view && world && scene.timeline && scene.timeline.length>=2 && scene.inspection?.targets.length){
+            const total=studioTimelineDuration(scene);
+            const lastDur=scene.timeline.at(-1)?.durationMs??0;
+            if(total>0 && lastDur>0){
+              const midStage=sampleStudioTimeline(scene,Math.max(0,total-lastDur/2));
+              world.render({...scene,...midStage},null,{immediate:true,interactive:false,inspect:false});
+              const midView=world.observe();
+              if(midView){
+                const targets=new Set(scene.inspection.targets);
+                const hidden=midView.objects.filter(o=>targets.has(o.id)&&o.state==="hidden").map(o=>o.id);
+                const outside=midView.objects.filter(o=>targets.has(o.id)&&o.state==="outside").map(o=>o.id);
+                if(hidden.length || outside.length)midframe={hidden,outside};
+              }
+            }
+          }
+        }
+      }
       catch { /* A failed readback cannot authorize presentation. */ }
       finally {
         stage.remove();
@@ -124,14 +176,14 @@ export class LearnerStudy {
       }
       if(!this.closed)void this.bridge.reportPreview({id,view:view?{
         revision:scene.revision,mode:"edit",selectedId:null,views:[view],
-      }:null}).catch(()=>{ /* The desktop may be closing. */ });
+      }:null,...(screenshot?{screenshot}:{}),...(midframe?{midframe}:{})}).catch(()=>{ /* The desktop may be closing. */ });
     };
     const timer=window.setTimeout(finish,8500);
     this.stopPreview=finish;
     try {
       world=new StudioWorld(canvas,labels,{
         select:()=>{},orbit:()=>{},unavailable:()=>finish(),
-        onDraw:()=>queueMicrotask(()=>finish(true)),
+        onDraw:()=>{const png=capturePreviewPng();queueMicrotask(()=>finish(true,png));},
       },"learner");
       world.render(scene,null,{immediate:true,interactive:false,inspect:true});
     } catch { finish() }
@@ -210,6 +262,48 @@ export class LearnerStudy {
     delete stage.dataset.swarm;
     stage.style.removeProperty("--solid");
     stage.style.removeProperty("--ink");
+  }
+
+  private graphicsQuality: "performance" | "balanced" | "high" = "balanced";
+  private graphicsShadows = true;
+  private graphicsTheme?:import("./themes").AxiomTheme;
+
+  setGraphics(quality: "performance" | "balanced" | "high", shadows: boolean, theme:import("./themes").AxiomTheme) {
+    this.graphicsTheme=theme;
+    this.graphicsQuality = quality;
+    this.graphicsShadows = shadows;
+    this.world?.setGraphics(quality, shadows,theme);
+  }
+
+  resetCamera() {
+    if (!this.scene || !this.world) return false;
+    this.world.render(this.scene, this.selectedId, { interactive: true, inspect: true });
+    return true;
+  }
+
+  get hasMotion() {
+    return Boolean(this.lastClip && !this.source && !this.unavailable && !this.pending);
+  }
+
+  replay() {
+    return this.control("KeyR");
+  }
+
+  snapAxis(direction: readonly [number, number, number]): boolean {
+    if (!this.world || !this.active) return false;
+    this.world.snapToAxis(direction);
+    return true;
+  }
+
+  jumpToCue(cueId: string) {
+    if (!this.scene?.timeline?.length || !this.world) return;
+    const cue = this.scene.timeline.find(c => c.id === cueId);
+    if (!cue) return;
+    cancelAnimationFrame(this.frame);
+    this.playback = undefined;
+    delete this.elements.stage.dataset.playing;
+    this.world.transitionCue(this.scene,cue.id,this.selectedId);
+    this.changed();
   }
 
   get motionHint() {
@@ -327,7 +421,7 @@ export class LearnerStudy {
 
   private createWorld() {
     const { canvas, labels } = this.elements;
-    return new StudioWorld(canvas, labels, {
+    const world = new StudioWorld(canvas, labels, {
       select: id => {
         this.selectedId = id;
         if (this.scene) this.world?.render(this.scene, id);
@@ -352,6 +446,9 @@ export class LearnerStudy {
         this.queueReport();
       },
     }, "learner");
+    world.setCueHandler(cueId => this.jumpToCue(cueId));
+    world.setGraphics(this.graphicsQuality, this.graphicsShadows,this.graphicsTheme);
+    return world;
   }
 
   private updateFallback() {
@@ -368,15 +465,20 @@ export class LearnerStudy {
   }
 
   private updateReply() {
-    const { reply } = this.elements;
+    const { reply, outputDisplay } = this.elements;
     const latest = this.state?.reply;
     if(this.scene)this.exploration.update(this.scene,this.animating || this.pending || this.unavailable);
     if (this.exploration.editing || this.animating || !latest || this.scene?.revision !== latest.revision) {
-      reply.hidden = true;
+      if (outputDisplay) outputDisplay.hideForScene();
+      else reply.hidden = true;
       return;
     }
     if (this.active && !this.unavailable && this.world?.drawnRevision() !== latest.revision) return;
-    if (reply.textContent !== latest.text) reply.textContent = latest.text;
+    if (outputDisplay) {
+      outputDisplay.setContent(latest.text, latest.revision, this.scene?.lesson?.goal);
+      return;
+    }
+    engineeringText(reply,latest.text);
     reply.dataset.revision = String(latest.revision);
     reply.hidden = false;
   }

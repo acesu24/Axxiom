@@ -124,7 +124,8 @@ test("an MCP client discovers and edits the same scene without a provider", asyn
     try {
       const catalog = await client.listTools();
       assert.deepEqual(catalog.tools.map(tool => tool.name).sort(), [
-        "beam_analyze", "scene_apply", "scene_history", "scene_inspect", "scene_observe", "scene_verify", "section_analyze",
+        "beam_analyze", "cele_analyze", "engine_reflect", "scene_apply", "scene_capabilities", "scene_exec", "scene_history", "scene_import_mesh", "scene_inspect",
+        "scene_measure", "scene_observe", "scene_read_snapshot", "scene_restore", "scene_snapshot", "scene_verify", "section_analyze",
       ]);
       const initial = await client.callTool({ name: "scene_inspect", arguments: {} });
       const scene = studioSceneSchema.parse(initial.structuredContent);

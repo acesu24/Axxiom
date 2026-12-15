@@ -6,8 +6,9 @@ const functions = new Map<string, [number, (...args: number[]) => number]>([
   ["asin",[1,Math.asin]], ["acos",[1,Math.acos]], ["atan",[1,Math.atan]],
   ["abs",[1,Math.abs]], ["sqrt",[1,Math.sqrt]], ["log",[1,Math.log]],
   ["exp",[1,Math.exp]], ["floor",[1,Math.floor]], ["ceil",[1,Math.ceil]],
+  ["round",[1,Math.round]], ["sign",[1,Math.sign]],
   ["min",[2,Math.min]], ["max",[2,Math.max]], ["atan2",[2,Math.atan2]],
-  ["hypot",[2,Math.hypot]],
+  ["hypot",[2,Math.hypot]], ["pow",[2,Math.pow]],
 ]);
 
 function finite(n: number) {

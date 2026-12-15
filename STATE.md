@@ -1,4 +1,30 @@
-# AXIOM build state · 13 December 2026
+# AXIOM build state · 14 December 2026
+
+**Build 24 (Native MCP Optimization, Turn-Scoped Budgets & 11-Dimension Telemetry)** adds a compact 4-tool Native MCP profile (`scene_exec`, `engine_reflect`, `coach_read`, `scene_snapshot` — `10,224 B` vs. >38 KB for full external 17-tool MCP, which stays untouched for Codex/Claude/Antigravity), shared turn-scoped retry budgeting across pooled `McpServer` instances (`src/runtime/mcp-turn-budget.ts`, max 3 `scene_exec` attempts + host-level 8-step runaway termination), compact ~300 B machine-readable diagnostics (`92 B` on 1-shot `presented`) with on-demand `includeScreenshot`/`includeFullView`, empirically selected **`26,000`-token** Native MCP session recycling (`8k / 14k / 26k` sweep), experimental safe-drain `--axiom-mcp-early-complete` (0.00s post-present gap, normal lifecycle default), exact process-delta usage accounting across persistent AGY streams, and 11-dimension telemetry with independent Neon vs. Hydrogen benchmarks. All **197 / 197 automated tests**, `npm run check`, `npm run build` (0 warnings), and Windows Electron `test:learner` + `test:operator` passed. [Build 24 Benchmark Report](docs/benchmarks/build24-native-mcp-optimization.md).
+
+**Build 23 (MCP Architecture Evolution & Programmable Spatial Engine)** adds a QuickJS WASM sandboxed spatial execution runtime (`src/runtime/spatial-script.ts`, `ax.*` API executing in 10–86 ms locally), Unreal-inspired tiered engine reflection (`src/runtime/engine-reflection.ts`, `engine_reflect`), single-call atomic MCP `scene_exec`, warm `McpServer` pooling, granular per-stage turn telemetry (`src/runtime/telemetry.ts`), progressive HUD stage streaming, warm delta prompt compression, deterministic 2D label repulsion + plot framing + `pow()`/`round()`/`sign()` math support, and full Native CLI MCP enablement. All **191 / 191 automated tests**, `npm run check`, `npm run build` (1.15s, 0 warnings), and Windows Electron `test:learner` + `test:operator` passed. Live AGY benchmarks cut mean tokens **-56.5%** (`54,932 → 23,886`), p50 tokens **-78.7%** (`38,092 → 8,124`), complex procedural 3D latency **-49.5%** (`72.87s → 36.80s`), lifted unseen cross-domain (`cross-orbital`) from **FAIL → 23.30s Round-1 PASS**, and lifted Native MCP from **0/2 → 3/5** incl. multi-turn follow-up. [Research](docs/research/mcp-architecture-evolution.md) · [Security Threat Model](docs/decisions/0004-programmable-spatial-engine-security.md) · [Benchmark Results](docs/benchmarks/mcp-evolution-results.md).
+
+**Build 18** adds a skippable 9.45-second opening. The learner window uses the current theme, local sound settings and system motion preference. Press Escape or click to skip. Backtick opens the console directly. [Opening evidence](docs/benchmarks/opening.md).
+
+**Build 15** moves the derivation to the right of the scene and connects successive equations, highlights and 3D poses. A pulsing globe accompanies the wait for a new lesson or a follow-up. [Evidence and limitations](docs/benchmarks/derivation-flow.md).
+
+**Build 13** adds ongoing material animation after scene formation, graduated sliders, updated plots and local LaTeX in coaching text and labels. [Visual evidence and limitations](docs/benchmarks/lesson-materials.md). The deterministic model still supplies the derivation steps and numeric results.
+
+**Build 11** updates the shared renderer for vectors, dimensions and callouts. Existing and newly generated scenes receive the same styling without prompt changes. [Comparison and verification](docs/benchmarks/vector-assets.md).
+
+[Universal visual harness](HARNESS.md) · [Benchmarks](BENCHMARKS.md) · [Animation & Derivation Proof](docs/benchmarks/derivation-and-animation.md) · [200-Question Live CELE Benchmark](docs/benchmarks/live-cele-200.md) · [Changelog](CHANGELOG.md). Completed **Build 17 — Slash Commands, AXIOM Settings, 5 Live Spatial Themes & Globe Sound FX**: added 12 local slash commands (`/home`, `/settings`, `/theme`, `/help`, `/sound`, `/replay`, `/undo`, `/reset`, `/snapshot`, `/restore`, `/source`, `/fullscreen`) with live `/` autocomplete, a persistent Settings modal (themes, ambient/FX volumes, 3D render quality, soft shadows, living horizon, SI/Imperial units), 5 real-time spatial themes (**Cyan Abyss**, **Emerald Observatory**, **Obsidian Gold**, **Aurora Violet**, **Blueprint Cobalt**) updating CSS + 3D `Horizon` + AXIOM globe shaders simultaneously, and globe interaction SFX (`globeReturn`, `globePulse`, `globeHover`, `themeShift`). **163/163 automated tests**, production build (0 warnings), and Windows Electron `test:learner` passed.
+
+Build 7 baseline ([5-Pillar Live CELE Benchmark](docs/benchmarks/live-cele-batch.md)): real-time PCF soft directional shadows, static & animated 3D collision detection, multi-primitive CSG Boolean chains (up to 8 operands), inferred solid caps on cut triangle meshes, ASCII OBJ/STL 3D mesh import (`scene_import_mesh`), PDF attachment ingestion in `coach_read`, compact shorthand & `autoPresent` in MCP `coach_preview`, and `scene_read_snapshot` in MCP.
+
+[Visual coaching contract](docs/visual-harness.md) · [Five live questions and screenshots](docs/benchmarks/harness.md). AXIOM now checks control ranges, follows connected surfaces, places labels around geometry and measures partial visibility. All 122 automated tests passed.
+
+[Open-ended live questions](docs/benchmarks/natural-questions.md) · Both learner questions passed after one private correction each. The coach can revise individual commands using measured preview feedback, then try a simpler representation. Up to three CLI calls per question. All 115 automated tests passed.
+
+[Direct AGY coaching](docs/benchmarks/agy-direct.md) · Run `npm.cmd run start:live` or double-click **AXIOM Live.cmd**. The signed-in CLI generated and revised a force diagram through the app. Escape and scene restoration passed. All 112 automated tests passed. This opt-in mode uses real quota.
+
+[Live AGY test](docs/benchmarks/agy-live.md) · Two signed-in CLI calls produced a force triangle and incremental edits. Both revised views reached Electron through a test operator. The built-in adapter still rejects the CLI tool list before sending a question.
+
+[Private plot layout and camera repair](docs/benchmarks/composition.md) · The coach can let AXIOM separate overlapping diagrams, reframe offscreen objects and fill a caption from model values before presentation. The replay covered a loaded beam at two window sizes and a camera-only correction. All 109 automated tests passed. Live AGY was skipped.
 
 [Surface fields and animated vectors](docs/benchmarks/fields.md) · Generated surfaces can show a continuous colour scale, hover readings and magnified displacement. The beam section and parallel-plate flow replays passed, including normal and reduced-motion pixel checks. All 106 automated tests passed. Live AGY was skipped.
 
@@ -42,7 +68,7 @@ The output is geometric and layout feedback. It cannot determine whether the stu
 
 ## Parametric scenes and advanced geometry
 
-The local source now extends [a7c77c3](https://github.com/acesu24/axiom/commit/a7c77c3) with reusable mathematical relationships and generated geometry. The coach can define independent inputs, derived values and bindings through the existing Studio and learner tools. In Studio, **Parameters** exposes the same inputs and calculated readouts. The learner keeps the temporary prompt, floating replies and original globe.
+The local source now extends commit `a7c77c3` with reusable mathematical relationships and generated geometry. The coach can define independent inputs, derived values and bindings through the existing Studio and learner tools. In Studio, **Parameters** exposes the same inputs and calculated readouts. The learner keeps the temporary prompt, floating replies and original globe.
 
 [Run the examples](docs/benchmarks/parameters.md) · [Scene contract](src/shared/studio.ts) · [Arithmetic evaluator](src/shared/expression.ts) · [Dependencies](src/shared/parameters.ts) · [Construction](src/shared/procedural.ts) · [Known limitations](docs/known-issues.md)
 
@@ -68,7 +94,7 @@ The remaining sections describe the earlier freeform build. Its stated gaps, tes
 
 **Status — working local visual harness with an external coach.** A coach can construct a scene from geometry, inspect how it appears, and revise the same objects when the student asks a follow-up. The learner can ask from the globe, watch the model form and step through motion. Live AGY tutoring and reliable coverage of arbitrary CELE questions remain unverified.
 
-This snapshot covers the changes since [2dcc9e3](https://github.com/acesu24/axiom/commit/2dcc9e3). The repository contains the source, tests and selected screenshots. Build output, dependencies, profiles, student sessions and access tokens stay outside Git.
+This snapshot covers the changes since commit `2dcc9e3`. The repository contains the source, tests and selected screenshots. Build output, dependencies, profiles, student sessions and access tokens stay outside Git.
 
 [Run locally](README.md) · [Teaching philosophy](docs/vision.md) · [Architecture](ARCHITECTURE.md) · [Detailed status](docs/implementation-status.md) · [Risks](docs/known-issues.md) · [Roadmap](ROADMAP.md)
 

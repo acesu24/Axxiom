@@ -1,17 +1,21 @@
+import {engineeringText} from "./engineering-text";
 import type { Finish } from "../shared/studio";
 import { particlePosition } from "../shared/procedural";
 import { visiblePixels } from "./visibility-mask";
 import { pinInspector } from "../shared/anchor-visibility";
 import { framingRisk, planView, verifyView } from "../shared/view-inspection";
 import { Radiance } from "./radiance";
-import { placeLabels } from "./callouts";
+import { placeLabels,type Obstacle } from "./callouts";
 import {Detail} from "./detail";
 import {explorationControls,type StudioControl} from "../shared/studio";
 import {handlePath,handlePoint,type Sample} from "../shared/spatial-handle";
 import {fieldMesh,FieldView} from "./field-view";
 import {PlotProbe} from "./plot-probe";
 import {Equations} from "./equations";
+import {sampleStudioTimeline} from "../shared/studio-timeline";
+import { AXIOM_THEMES, type AxiomTheme } from "./themes";
 import { lightColor, surface } from "./surface";
+import {vectorGlyph} from "./vector-glyph";
 import { sampleModel } from "./constellation";
 import * as THREE from "three";
 import { studioCurvePoints, studioPlotPoints, studioVectorArrows } from "../shared/studio-drawing";
@@ -54,9 +58,10 @@ interface SceneEntry {
 
 const epsilon = 1e-8;
 const up = new THREE.Vector3(0, 1, 0);
-const paper = new THREE.Color("#dcffff");
-const cutTone = new THREE.Color("#fac68e");
-const selectedTone = new THREE.Color("#7aebdf");
+function scenePalette(theme:AxiomTheme){
+  const selectedTone=new THREE.Color(theme.teal);
+  return {theme,selectedTone,cutTone:new THREE.Color(theme.amber),paper:selectedTone.clone().lerp(new THREE.Color(0xffffff),.74)};
+}
 const axisNumber = new Intl.NumberFormat("en", { maximumSignificantDigits: 6, useGrouping: false });
 
 function meshGeometry(vertices: number[]): THREE.BufferGeometry {
@@ -69,6 +74,8 @@ function meshGeometry(vertices: number[]): THREE.BufferGeometry {
 function addMesh(entry: SceneEntry, geometry: THREE.BufferGeometry, role: "body" | "cap"): THREE.Mesh {
   const material = surface(geometry, role === "cap", entry.finish, entry.arrow);
   const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
   entry.surfaces.push({ material, role });
   entry.group.add(mesh);
   return mesh;
@@ -86,17 +93,14 @@ function addArrow(entry: SceneEntry, value: Point): void {
   const vector = new THREE.Vector3(...value);
   const length = vector.length();
   if (length < epsilon) return;
-  const head = Math.min(length * .29, .57);
-  const radius = Math.min(.15, length * .056);
+  const glyph=vectorGlyph(length);
   const orientation = new THREE.Quaternion().setFromUnitVectors(up, vector.normalize());
-  const shaft = addMesh(entry, new THREE.CylinderGeometry(radius, radius, length - head, 16), "body");
-  const tip = addMesh(entry, new THREE.ConeGeometry(radius * 2.35, head, 24), "body");
-  shaft.position.copy(vector).multiplyScalar((length - head) / 2);
-  tip.position.copy(vector).multiplyScalar(length - head / 2);
+  const shaft = addMesh(entry,glyph.shaft,"body");
+  const tip = addMesh(entry,glyph.tip,"body");
+  shaft.position.copy(vector).multiplyScalar(glyph.neck/2);
+  tip.position.copy(vector).multiplyScalar(length);
   shaft.quaternion.copy(orientation);
   tip.quaternion.copy(orientation);
-  addEdges(entry,shaft);
-  addEdges(entry,tip);
 }
 
 function addLine(entry: SceneEntry, points: THREE.Vector3[], disconnected = false, role: SurfaceRole = "line") {
@@ -113,7 +117,7 @@ function makeLabel(object: StudioObject, text: string): HTMLSpanElement {
   const label = document.createElement("span");
   label.className = "studio-note-label";
   label.dataset.objectId = object.id;
-  label.textContent = text;
+  engineeringText(label,text);
   return label;
 }
 
@@ -122,19 +126,19 @@ function addDimension(entry: SceneEntry, object: StudioObject, dimension: Resolv
   const to = new THREE.Vector3(...dimension.to);
   const length = dimension.distanceM;
   entry.group.userData.dimension=true;
-  const marker = Math.min(.086, Math.max(.021, length * .018));
+  const marker = Math.min(.064, Math.max(.013, length * .012));
   if (length > 0) {
     const direction = to.clone().sub(from).normalize();
     const normal = Math.abs(direction.y) < .9 ? up : new THREE.Vector3(1, 0, 0);
-    const tick = direction.cross(normal).normalize().multiplyScalar(marker * 2.25);
+    const tick = direction.clone().cross(normal).normalize().addScaledVector(direction,.45).multiplyScalar(marker*3);
     addLine(entry, [
       from, to,
       from.clone().sub(tick), from.clone().add(tick),
       to.clone().sub(tick), to.clone().add(tick),
     ], true);
-    addMesh(entry, new THREE.SphereGeometry(marker, 12, 8), "body").position.copy(to);
+    addMesh(entry, new THREE.OctahedronGeometry(marker), "body").position.copy(to);
   }
-  addMesh(entry, new THREE.SphereGeometry(marker, 12, 8), "body").position.copy(from);
+  addMesh(entry, new THREE.OctahedronGeometry(marker), "body").position.copy(from);
   const label = makeLabel(object, formatDistance(length));
   label.classList.add("studio-dimension-label");
   entry.labels.push({ element: label, point: from.clone().add(to).multiplyScalar(.5) });
@@ -162,7 +166,21 @@ function addPlot(entry: SceneEntry, object: StudioObject, plot: Extract<StudioGe
     addLine(entry, [new THREE.Vector3(0, zero, 0), new THREE.Vector3(width, zero, 0)], false, "edge");
   }
   const curve=studioPlotPoints(plot).map(point=>new THREE.Vector3(...point));
-  addLine(entry,curve).userData.trace=plot.diagram;
+  const trace=addLine(entry,curve);
+  trace.userData.trace=plot.diagram;
+  const phase={value:0};
+  trace.material.userData.phase=phase;
+  trace.material.customProgramCacheKey=()=>"axiom-plot-trace";
+  trace.material.onBeforeCompile=shader=>{
+    shader.uniforms.phase=phase;
+    shader.uniforms.plotWidth={value:width};
+    shader.vertexShader="varying float axisPosition;\nuniform float plotWidth;\n"+shader.vertexShader.replace(
+      "#include <begin_vertex>","#include <begin_vertex>\naxisPosition=position.x/plotWidth;");
+    shader.fragmentShader="varying float axisPosition;\nuniform float phase;\n"+shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      "float light=exp(-90.*pow(abs(axisPosition+.4-1.8*fract(phase*.17)),2.));\n"+
+      "outgoingLight+=vec3(.48,.64,.67)*light;\n#include <opaque_fragment>");
+  };
   if(plot.diagram){
     // Split at zero crossings so signed areas never fold across the baseline.
     const zero=THREE.MathUtils.clamp(-y.min/(y.max-y.min),0,1)*height;
@@ -182,7 +200,13 @@ function addPlot(entry: SceneEntry, object: StudioObject, plot: Extract<StudioGe
     if(vertices.length){
       const geometry=new THREE.BufferGeometry();
       geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
-      const material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false});
+      const shades:number[]=[];
+      for(let i=1;i<vertices.length;i+=3){
+        const strength=.16+.84*Math.sqrt(Math.abs(vertices[i]-zero)/height);
+        shades.push(strength,strength,strength);
+      }
+      geometry.setAttribute("color",new THREE.Float32BufferAttribute(shades,3));
+      const material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,vertexColors:true,transparent:true,depthWrite:false});
       const fill=new THREE.Mesh(geometry,material);
       fill.userData.decoration=true;
       entry.surfaces.push({material,role:"fill"});
@@ -195,7 +219,7 @@ function addPlot(entry: SceneEntry, object: StudioObject, plot: Extract<StudioGe
     const label=y.label+"  ·  "+axisNumber.format(low)+" to "+axisNumber.format(high)+" "+y.unit;
     addDrawingLabel(entry,object,label,[width*.21,height,0]);
     addDrawingLabel(entry,object,x.label+"  "+axisNumber.format(x.min)+" – "+axisNumber.format(x.max)+" "+x.unit,[width*.84,height,0]);
-    const mark=new THREE.Mesh(new THREE.SphereGeometry(Math.min(.05,height*.018),12,8),new THREE.MeshBasicMaterial());
+    const mark=new THREE.Mesh(new THREE.OctahedronGeometry(Math.min(.05,height*.018)),new THREE.MeshBasicMaterial());
     mark.position.copy(curve[index]);
     entry.surfaces.push({material:mark.material,role:"line"});
     entry.group.add(mark);
@@ -258,10 +282,12 @@ function addVectorField(entry: SceneEntry, object: StudioObject, field: Extract<
     }
     const tangent = displacement.normalize();
     const reference = Math.abs(tangent.z) < .9 ? new THREE.Vector3(0, 0, 1) : up;
-    const head = Math.min(length * .25, field.pulseHz?.15:.3);
-    const side = tangent.clone().cross(reference).normalize().multiplyScalar(head * .55);
+    const head = Math.min(length * .24, field.pulseHz?.15:.28);
+    const side = tangent.clone().cross(reference).normalize().multiplyScalar(head * .34);
     const base = tip.clone().addScaledVector(tangent, -head);
-    points.push(origin, tip, tip, base.clone().add(side), tip, base.sub(side));
+    const notch=tip.clone().addScaledVector(tangent,-head*.66);
+    const left=base.clone().add(side),right=base.sub(side);
+    points.push(origin,notch, left,tip,tip,right, right,notch,notch,left);
   }
   addLine(entry, points, true);
   addDrawingLabel(entry, object, `${axisNumber.format(field.scale)} m per ${field.unit || "unit"}`,
@@ -333,7 +359,8 @@ function disposeEntry(entry: SceneEntry, retired?: Surface[]): void {
   for (const { element } of entry.labels) element.remove();
 }
 
-function updateEntry(entry: SceneEntry, object: StudioObject, graph: ReturnType<typeof createStudioGraph>, selected: boolean): void {
+function updateEntry(entry: SceneEntry, object: StudioObject, graph: ReturnType<typeof createStudioGraph>, selected: boolean, palette:ReturnType<typeof scenePalette>): void {
+  const {theme,cutTone,selectedTone,paper}=palette;
   const { geometry } = object;
   if (geometry.kind === "dimension") {
     entry.group.matrix.identity();
@@ -345,9 +372,10 @@ function updateEntry(entry: SceneEntry, object: StudioObject, graph: ReturnType<
   entry.group.matrixWorldNeedsUpdate = true;
   const opacity = graph.opacity(object.id);
   entry.group.visible = graph.visible(object.id) && opacity > 0;
-  const color = lightColor(object.color,entry.finish);
+  const color = lightColor(object.color,entry.finish,theme);
   for (const { material, role } of entry.surfaces) {
-    if(role==="field" || role==="pulse")material.color.set(0xffffff);
+    if(role==="field")material.color.set(0xffffff);
+    else if(role==="pulse")material.color.copy(paper);
     else material.color.copy(color);
     if (role === "cap") material.color.lerp(cutTone, .72);
     if (role === "edge") material.color.lerp(selected ? selectedTone : paper, selected ? .84 : .23);
@@ -377,6 +405,37 @@ export class StudioWorld {
   private readonly camera = new THREE.PerspectiveCamera(42, 1, .01, 4200);
   private readonly fog = new THREE.FogExp2(0x0b131b, .018);
   private readonly grid = new THREE.GridHelper(120, 120, "#355c62", "#243c4b");
+  private readonly contact = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShaderMaterial({
+      uniforms:{clock:{value:0},dial:{value:new THREE.Vector3(.12,.82,.85)}},
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: `varying vec2 uvPos; void main(){ uvPos = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      fragmentShader: `
+        varying vec2 uvPos;
+        uniform float clock;
+        uniform vec3 dial;
+        void main(){
+          float r = length(uvPos);
+          if (r > 1.) discard;
+          float shadow = exp(-r*r*5.)*.36;
+          float aa=max(.002,fwidth(r));
+          float angle=atan(uvPos.y,uvPos.x);
+          float sweep=pow(max(0.,cos(angle-clock*.42)),12.);
+          float arc=1.-smoothstep(.0,aa*1.25,abs(r-.68));
+          float marks=1.-smoothstep(0.,max(.02,aa*7.),abs(sin(angle*24.)));
+          float ticks=marks*smoothstep(.68,.69,r)*(1.-smoothstep(.711,.72,r));
+          float ring=(arc*.19+ticks*.23+exp(-abs(r-.68)*36.)*.035)*(.65+1.6*sweep);
+          vec3 col=mix(vec3(.006,.018,.04),dial,ring/max(.001,shadow+ring));
+          gl_FragColor=vec4(col,shadow+ring);
+        }`,
+    }),
+  );
+  private readonly shadowLight = new THREE.DirectionalLight(0xffffff, 1);
+  private readonly shadowCatcher = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.ShadowMaterial({ opacity: .34, transparent: true, depthWrite: false }),
+  );
   private readonly radiance = new Radiance();
   private readonly motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private readonly ray = new THREE.Raycaster();
@@ -418,10 +477,73 @@ export class StudioWorld {
   private probe?:PlotProbe;
   private detail?:Detail;
   private equations?:Equations;
+  private hoveredTarget:string|null=null;
+  private onCueRequest?:(cueId:string)=>void;
   private selection:string|null=null;
+
+  setCueHandler(handler?:(cueId:string)=>void){
+    this.onCueRequest=handler;
+  }
+
+  private palette=scenePalette(AXIOM_THEMES.cyan);
+  private readonly gridColors=this.grid.geometry.getAttribute("color").array.slice();
+
+  setGraphics(quality: "performance" | "balanced" | "high", shadows: boolean, theme=AXIOM_THEMES.cyan) {
+    if(theme!==this.palette.theme){
+      this.palette=scenePalette(theme);
+      this.contact.material.uniforms.dial.value.set(...theme.globeBright);
+      this.fog.color.set(theme.bgMid);
+      const lines=this.grid.geometry.getAttribute("color");
+      const gridTone=new THREE.Color(theme.teal).multiplyScalar(.10);
+      for(let i=0;i<lines.count;i++)lines.setXYZ(i,gridTone.r,gridTone.g,gridTone.b);
+      if(theme.id==="cyan")lines.array.set(this.gridColors);
+      lines.needsUpdate=true;
+      this.priorColors.clear();
+      if(this.appliedScene)this.applyScene(this.appliedScene,this.selection);
+    }
+    if (!this.renderer) return;
+    const cap = quality === "performance" ? 1.0 : quality === "high" ? 2.0 : 1.5;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
+    this.renderer.shadowMap.enabled = shadows;
+    this.shadowLight.castShadow = shadows;
+    this.shadowCatcher.visible = shadows && this.shadowCatcher.visible;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.invalidate();
+  }
 
   stepEquation(delta:number){
     return this.equations?.step(delta)??false;
+  }
+
+  private cueFrame=0;
+  private cueOrigin?:StudioScene;
+  private focusStart=0;
+  private priorColors=new Map<string,THREE.Color[]>();
+
+  transitionCue(scene:StudioScene,id:string,selectedId:string|null){
+    const target=scene.timeline?.find(c=>c.id===id);
+    const from=this.drawnScene;
+    if(!target || !from || this.disposed)return false;
+    this.cueOrigin=scene;
+    const duration=Math.min(1100,Math.max(650,target.durationMs));
+    const clip:StudioScene={...scene,timeline:[
+      {id:"origin",label:"Current",durationMs:100,state:{objects:from.objects,camera:this.drawnCamera??from.camera,isolatedId:from.isolatedId}},
+      {id:"destination",label:target.label,durationMs:duration,state:{objects:target.state.objects,camera:target.state.camera,isolatedId:target.state.isolatedId}}
+    ]};
+    const start=performance.now();
+    const tick=(now:number)=>{
+      const elapsed=now-start;
+      if(this.motion.matches || elapsed>=duration){
+        this.render({...scene,objects:target.state.objects,camera:target.state.camera,isolatedId:target.state.isolatedId},selectedId);
+        return;
+      }
+      const sampled=sampleStudioTimeline(clip,elapsed);
+      this.render({...scene,objects:sampled.objects,camera:sampled.camera,isolatedId:sampled.isolatedId},
+        selectedId,{immediate:true,interactive:false,inspect:false,timeMs:now});
+      this.cueFrame=requestAnimationFrame(tick);
+    };
+    tick(start);
+    return true;
   }
 
   constructor(
@@ -437,24 +559,65 @@ export class StudioWorld {
       return;
     }
     if(presentation==="learner" && canvas.parentElement){
-      this.equations=new Equations(canvas.parentElement,()=>{
+      this.equations=new Equations(canvas.parentElement,(cueId)=>{
         if(!this.appliedScene || this.disposed)return;
+        if(!this.motion.matches){
+          this.focusStart=performance.now();
+          this.priorColors.clear();
+          for(const [id,entry] of this.entries)this.priorColors.set(id,entry.surfaces.map(s=>s.material.color.clone()));
+        }
+        if(cueId && this.onCueRequest && this.appliedScene.timeline?.some(cue=>cue.id===cueId)){
+          this.onCueRequest(cueId);
+          return;
+        }
+        if(this.cueOrigin){
+          const original=this.cueOrigin;
+          this.cueOrigin=undefined;
+          this.render(original,this.selection);
+          return;
+        }
         this.applyScene(this.appliedScene,this.selection);
         this.invalidate();
-      });
+      },(targetId)=>{
+        if(this.hoveredTarget===targetId || !this.appliedScene || this.disposed)return;
+        this.hoveredTarget=targetId;
+        this.applyScene(this.appliedScene,this.selection);
+        this.invalidate();
+      },color=>"#"+lightColor(color,"satin",this.palette.theme).getHexString());
     }
     this.fields=new FieldView(labels);
     canvas.addEventListener("pointerleave",this.fields.clear);
     this.probe=new PlotProbe(labels);
     canvas.addEventListener("pointerleave",this.probe.clear);
     this.renderer.setClearColor(0, 0);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.shadowLight.castShadow = true;
+    this.shadowLight.shadow.mapSize.set(1024, 1024);
+    this.shadowLight.shadow.bias = -0.0004;
+    this.shadowLight.shadow.normalBias = 0.025;
+    this.shadowLight.position.set(-8, 16, 10);
+    this.scene.add(this.shadowLight);
+    this.scene.add(this.shadowLight.target);
+    this.shadowCatcher.rotation.x = -Math.PI / 2;
+    this.shadowCatcher.receiveShadow = true;
+    this.shadowCatcher.renderOrder = -1;
+    this.shadowCatcher.visible = false;
+    this.shadowCatcher.userData.decoration = true;
+    this.scene.add(this.shadowCatcher);
     this.scene.fog = this.fog;
     this.grid.material.transparent = true;
     this.grid.material.opacity = presentation === "learner" ? .14 : .30;
     this.grid.material.depthWrite = false;
     this.grid.position.y = -.004;
     this.scene.add(this.grid);
+    this.contact.rotation.x = -Math.PI / 2;
+    this.contact.renderOrder = -2;
+    this.contact.visible = false;
+    this.contact.userData.decoration = true;
+    this.scene.add(this.contact);
     this.observer = new ResizeObserver(this.resize);
     this.observer.observe(canvas);
     canvas.addEventListener("pointerdown", this.pointerDown);
@@ -469,6 +632,12 @@ export class StudioWorld {
   }
 
   render(scene: StudioScene, selectedId: string | null, { immediate = false, interactive = true, timeMs = 0, inspect = interactive, holdCamera=false }: RenderOptions = {}): void {
+    cancelAnimationFrame(this.cueFrame);
+    this.cueFrame=0;
+    if(scene.revision!==this.appliedScene?.revision){
+      this.priorColors.clear();
+      this.cueOrigin=undefined;
+    }
     if (!this.renderer || this.disposed) return;
     const locking = this.interactive && !interactive;
     this.interactive = interactive;
@@ -515,10 +684,11 @@ export class StudioWorld {
   }
 
   private applyScene(scene: StudioScene, selectedId: string | null): void {
+    if (this.renderer) this.renderer.shadowMap.needsUpdate = true;
     this.appliedScene = scene;
     this.selection=selectedId;
     const hadMath=!!this.equations?.active;
-    this.equations?.update(scene.model);
+    this.equations?.update(scene.model,scene);
     const hadDetail=!!this.detail;
     if(scene.detail && this.equations && this.canvas.parentElement){
       this.detail??=new Detail(this.canvas.parentElement,this.invalidate);
@@ -528,7 +698,7 @@ export class StudioWorld {
       this.detail=undefined;
     }
     if(hadMath!==!!this.equations?.active || hadDetail!==!!this.detail)this.resize();
-    const focus=this.equations?.active?.targets;
+    const focus=this.hoveredTarget?[this.hoveredTarget]:this.equations?.active?.targets;
     const graph = createStudioGraph(scene);
     const ids = new Set(scene.objects.map((object) => object.id));
     const selectedGroup = selectedId && scene.objects.some((object) => object.id === selectedId && object.geometry.kind === "group")
@@ -543,6 +713,7 @@ export class StudioWorld {
     let floor = 0;
     let hasVisibleSolid = false;
     let hasVisiblePlot = false;
+    let solidBox: THREE.Box3 | undefined;
     for (const object of scene.objects) {
       const dimension = object.geometry.kind === "dimension" ? resolveDimension(scene, object.geometry, graph) : null;
       const geometryKey = JSON.stringify([object.geometry, object.cut, dimension, object.finish]);
@@ -556,23 +727,48 @@ export class StudioWorld {
       }
       const selected = object.id === selectedId || selectedGroup !== null && graph.inBranch(object.id, selectedGroup);
       const lit=focus?.some(id=>graph.inBranch(object.id,id));
-      updateEntry(entry, lit?{...object,color:"#ffb65a"}:object, graph, selected);
+      updateEntry(entry, lit?{...object,color:"#ffb65a"}:object, graph, selected,this.palette);
+      for(const {material} of entry.surfaces)delete material.userData.focusBlend;
       if(lit)for(const {material,role} of entry.surfaces){
-        if(role==="body" || role==="line" || role==="edge")material.color.lerp(new THREE.Color("#ffc071"),.65);
+        if(role==="body" || role==="line" || role==="edge")material.color.lerp(this.palette.cutTone,.65);
       }
-      if (entry.finish === "water" || entry.arrow) for (const {material,role} of entry.surfaces) {
-        if (role === "body" && material.userData.phase) material.userData.phase.value = this.phase;
-      }
+      const prior=this.priorColors.get(object.id);
+      if(prior)entry.surfaces.forEach(({material},i)=>{
+        if(prior[i])material.userData.focusBlend={from:prior[i],to:material.color.clone()};
+      });
       if (!entry.group.visible) continue;
       if (object.geometry.kind === "plot") hasVisiblePlot = true;
       if (!isCuttable(object.geometry)) continue;
       hasVisibleSolid = true;
-      floor = Math.min(floor, this.bounds.setFromObject(entry.group).min.y);
+      const box = this.bounds.setFromObject(entry.group);
+      floor = Math.min(floor, box.min.y);
+      if (solidBox) solidBox.union(box);
+      else solidBox = box.clone();
     }
     this.fields?.update(scene,this.entries);
     this.probe?.update(scene,this.entries);
     this.grid.visible = this.presentation === "studio" && (hasVisibleSolid || !hasVisiblePlot);
     this.grid.position.y = floor - .015;
+    this.contact.visible = this.presentation === "learner" && hasVisibleSolid && Boolean(solidBox);
+    this.shadowCatcher.visible = hasVisibleSolid && Boolean(solidBox);
+    if (solidBox && hasVisibleSolid) {
+      const center = solidBox.getCenter(new THREE.Vector3());
+      const size = solidBox.getSize(new THREE.Vector3());
+      const span = Math.max(1.8, Math.hypot(size.x, size.z) * 1.95);
+      const radius = Math.max(2, Math.hypot(size.x, size.y, size.z) * 0.9);
+      this.contact.position.set(center.x, floor - .014, center.z);
+      this.contact.scale.set(span, span, 1);
+      this.shadowCatcher.position.set(center.x, floor - .012, center.z);
+      this.shadowCatcher.scale.set(span * 1.35, span * 1.35, 1);
+      this.shadowLight.position.set(center.x - radius * 1.2, center.y + radius * 2.2, center.z + radius * 1.4);
+      this.shadowLight.target.position.copy(center);
+      this.shadowLight.target.updateMatrixWorld();
+      const cam = this.shadowLight.shadow.camera;
+      cam.left = -radius * 1.5; cam.right = radius * 1.5;
+      cam.top = radius * 1.5; cam.bottom = -radius * 1.5;
+      cam.near = 0.2; cam.far = radius * 7;
+      cam.updateProjectionMatrix();
+    }
   }
 
   cameraPose(): StudioCamera {
@@ -630,7 +826,8 @@ export class StudioWorld {
       !path.some(p=>Math.hypot(p.x-path[0].x,p.y-path[0].y)>5))return;
     const {x,y,z}=project(handlePoint(scene,control.handle));
     if(!(Math.abs(z)<=1 && x>=9 && x<=this.width-9 && y>=9 && y<=this.height-9))return;
-    return {x,y,path};
+    const top=this.canvas.offsetTop;
+    return {x,y:y+top,path:path.map(p=>({...p,y:p.y+top}))};
   }
 
   observe(): StudioViewport | undefined {
@@ -652,9 +849,13 @@ export class StudioWorld {
       if (object.geometry.kind === "group") continue;
       const entry = this.entries.get(object.id);
       let state: StudioViewport["objects"][number]["state"] = "hidden";
+      let bounds:StudioViewport["objects"][number]["bounds"];
       let framing: StudioViewport["objects"][number]["framing"];
       if (entry?.group.visible) {
-        box.setFromObject(entry.group);
+        // Match the inspector's vertex bounds on rotated arrows. A transformed
+        // cone's local bounding box extends past its tip and can report false clipping.
+        box.setFromObject(entry.group,entry.arrow);
+        if(!box.isEmpty())bounds=[box.min.toArray(),box.max.toArray()];
         // The projection of an AABB is conservative. Skip boxes crossing the
         // camera plane, where dividing by the perspective coordinate is unsafe.
         if (!box.isEmpty() && frustum.intersectsBox(box)
@@ -688,7 +889,7 @@ export class StudioWorld {
           }
         }
       }
-      objects.push({ id: object.id, state, ...(framing && {framing}) });
+      objects.push({ id: object.id, state, ...(bounds && {bounds}), ...(framing && {framing}) });
     }
     for (const object of scene.objects) {
       if (object.geometry.kind !== "group") continue;
@@ -730,7 +931,8 @@ export class StudioWorld {
     if(this.plan && scene.inspection && this.checkEnabled) {
       const groups = this.inspectionGroups();
       const {issues,samples} = verifyView(this.camera,groups,scene.inspection,this.width,this.height);
-      const raster = this.renderer && visiblePixels(this.renderer,this.camera,groups,scene.inspection.targets);
+      const raster = this.renderer && visiblePixels(this.renderer,this.camera,groups,scene.inspection.targets,
+        issues.filter(i=>i.issue==="partial" && !i.intentional).map(i=>i.id));
       view.inspection = {targets:scene.inspection.targets,action:this.manual?"manual":this.plan.action,
         before:this.plan.before,remaining:issues,samples,...(this.camera.zoom!==1 && {zoom:this.camera.zoom}),
         ...(this.pinReport && {pins:this.pinReport}),
@@ -746,6 +948,15 @@ export class StudioWorld {
     return view;
   }
 
+  snapToAxis(direction: readonly [number, number, number]): void {
+    if (!this.cameraKey) return;
+    const dist = Math.max(0.5, this.goalEye.distanceTo(this.goalTarget));
+    const dir = new THREE.Vector3(...direction).normalize();
+    this.manual = true;
+    this.goalEye.copy(this.goalTarget).addScaledVector(dir, dist);
+    this.invalidate();
+  }
+
   takePendingCamera(): StudioCamera | undefined {
     if (!this.wheelTimer) return undefined;
     window.clearTimeout(this.wheelTimer);
@@ -756,6 +967,8 @@ export class StudioWorld {
   dispose(releaseContext=false): void {
     if (this.disposed) return;
     this.disposed = true;
+    cancelAnimationFrame(this.cueFrame);
+    this.priorColors.clear();
     cancelAnimationFrame(this.frame);
     this.interactive = false;
     this.cancelGestures();
@@ -782,6 +995,10 @@ export class StudioWorld {
     for (const material of this.retired.splice(0)) material.dispose();
     this.grid.geometry.dispose();
     this.grid.material.dispose();
+    this.contact.geometry.dispose();
+    (this.contact.material as THREE.Material).dispose();
+    this.shadowCatcher.geometry.dispose();
+    (this.shadowCatcher.material as THREE.Material).dispose();
     this.detail?.dispose();
     this.equations?.dispose();
     this.radiance.dispose();
@@ -801,6 +1018,7 @@ export class StudioWorld {
     this.width = Math.max(1, this.canvas.clientWidth);
     this.height = Math.max(1, this.canvas.clientHeight);
     this.camera.aspect = this.width / this.height;
+    this.camera.fov=this.equations?.active ? 40 : 42;
     this.camera.updateProjectionMatrix();
     this.renderer?.setSize(this.width, this.height, false);
     this.invalidate();
@@ -813,14 +1031,52 @@ export class StudioWorld {
     }
   };
 
+  private lastLight=0;
+
+  // Only presentation uniforms and authored tracer positions advance here.
+  // Never re-run camera fitting, lesson steps or visibility reports on a light tick.
+  private illuminate(now:number) {
+    const live=this.interactive && !this.motion.matches;
+    const seconds=this.motion.matches ? 0 : live ? now/1000 : this.phase;
+    this.contact.material.uniforms.clock.value=seconds;
+    let active=this.contact.visible;
+    const transfer=this.motion.matches ? 1 : THREE.MathUtils.smoothstep(now-this.focusStart,0,620);
+    if(transfer===1)this.priorColors.clear();
+    for(const entry of this.entries.values()){
+      if(!entry.group.visible) continue;
+      if(entry.advance){
+        entry.advance(seconds);
+        active=true;
+      }
+      for(const {material} of entry.surfaces){
+        const blend=material.userData.focusBlend;
+        if(blend){
+          material.color.lerpColors(blend.from,blend.to,transfer);
+          if(transfer===1)delete material.userData.focusBlend;
+          else active=true;
+        }
+        const phase=material.userData.phase;
+        if(phase && material.colorWrite){
+          phase.value=seconds;
+          active=true;
+        }
+      }
+    }
+    this.lastLight=now;
+    return live && active;
+  }
+
   private readonly draw = (now: number): void => {
     this.frame = 0;
     if (!this.cameraKey) return;
     // Moving markers do not change the camera or static label anchors.
     // Reuse the settled view rather than publishing a new report every frame.
     if (this.driftOnly) {
-      for (const entry of this.entries.values()) if (entry.group.visible) entry.advance?.(now/1000);
-      if (this.renderer) this.radiance.draw(this.renderer,this.scene,this.camera);
+      if(now-this.lastLight>=32 && this.renderer){
+        this.illuminate(now);
+        this.radiance.draw(this.renderer,this.scene,this.camera);
+        this.detail?.draw(this.camera);
+      }
       this.frame = requestAnimationFrame(this.draw);
       return;
     }
@@ -851,12 +1107,7 @@ export class StudioWorld {
     this.camera.lookAt(this.lookAt);
     this.camera.updateMatrixWorld();
     this.fog.density = .018 / Math.max(1, this.camera.position.distanceTo(this.lookAt) / 24);
-    let drifting = false;
-    for (const entry of this.entries.values()) {
-      if (!entry.group.visible || !entry.advance) continue;
-      drifting = this.interactive && !this.motion.matches;
-      entry.advance(drifting ? now / 1000 : this.phase);
-    }
+    const drifting=this.illuminate(now);
     if (this.renderer) this.radiance.draw(this.renderer, this.scene, this.camera);
     for (const material of this.retired.splice(0)) material.dispose();
     this.detail?.draw(this.camera);
@@ -912,7 +1163,30 @@ export class StudioWorld {
         if(Math.abs(p.z)<=1)handles.push({x:(p.x+1)*this.width/2,y:(1-p.y)*this.height/2});
       }catch{ /* No handle in this sample. */ }
     }
-    placeLabels(projected,this.width,this.height,handles);
+    if(!projected.length)return;
+    const ink:Obstacle[]=[];
+    const projection=new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse);
+    for(const object of scene?.objects??[]){
+      const group=this.entries.get(object.id)?.group;
+      const g=object.geometry;
+      if(!group?.visible || g.kind==="group" || g.kind==="note")continue;
+      if(g.kind==="arrow"){
+        // A single rectangle would also hide the open sides of a diagonal.
+        for(let i=0;i<=16;i++){
+          const p=this.projection.fromArray(g.vector).multiplyScalar(i/16).applyMatrix4(group.matrixWorld).applyMatrix4(projection);
+          if(Math.abs(p.z)>1)continue;
+          const r=i>=13?21:11;
+          ink.push({x:(1+p.x)*this.width/2-r,y:(1-p.y)*this.height/2-r,w:2*r,h:2*r});
+        }
+      }else{
+        const box=this.bounds.setFromObject(group);
+        if(box.isEmpty() || box.clone().applyMatrix4(this.camera.matrixWorldInverse).max.z>=0)continue;
+        const {min,max}=box.applyMatrix4(projection);
+        ink.push({x:(1+min.x)*this.width/2,y:(1-max.y)*this.height/2,
+          w:(max.x-min.x)*this.width/2,h:(max.y-min.y)*this.height/2});
+      }
+    }
+    placeLabels(projected,this.width,this.height,handles,ink);
   }
 
   private pick(x: number, y: number): void {

@@ -7,8 +7,10 @@ attribute vec4 startSite, endSite;
 attribute vec3 endTint, seed;
 uniform float progress, aspect, scale, spread;
 uniform vec4 flow;
+uniform vec3 uDeep,uBright,uAccent;
 uniform vec2 route[32];
 uniform bool guided;
+uniform bool charged;
 varying vec3 tint;
 varying vec2 uvLocal;
 varying float glow, tail;
@@ -38,6 +40,7 @@ vec2 fly(float t) {
   }
   arc = clamp(arc, -vec2(.48*aspect,.47), vec2(.48*aspect,.47));
   float release = smoothstep(0.,.4,t);
+  if(charged) a*=1.+startSite.w*.86*sin(3.14159*smoothstep(0.,.32,t));
   float arrive = smoothstep(.52,1.,t);
   return mix(mix(a, arc, release), b, arrive);
 }
@@ -60,15 +63,16 @@ void main(){
   uvLocal = vec2(mix(-1.-tail,1.,uv.x),uv.y*2.-1.);
   vec2 offset = (axis*uvLocal.x + vec2(-axis.y,axis.x)*uvLocal.y)*radius/scale;
   gl_Position = vec4((head+offset)*vec2(2./aspect,2.),0.,1.);
-  vec3 blue = vec3(.13,.57,1.);
-  vec3 jade = vec3(.29,1.,.85);
+  vec3 blue = uDeep;
+  vec3 jade = uBright;
   vec3 base = mix(blue,jade,.5+.5*sin(atan(startSite.y,startSite.x)*3.+seed.z*2.));
-  if (seed.x > .964) base = vec3(1.,.58,.22);
+  if (seed.x > .964) base = uAccent;
+  if(charged)base=mix(base,uAccent,startSite.w*(1.-smoothstep(.12,.43,t)));
   tint = mix(base, endTint, .67*smoothstep(.62,1.,t));
   tint += vec3(.36,.43,.4)*(flare + landing*.8);
   glow = (.38+.42*star+.23*seed.y+.52*flare+.22*pulse) *
     (1.-smoothstep(.69,1.,t)*(.68-.19*endSite.w)) + landing*.32;
-  glow *= (.38+.62*smoothstep(0.,.12,progress))*(1.-smoothstep(.81,1.,progress));
+  glow *= (charged?.74+.26*smoothstep(0.,.12,progress):.38+.62*smoothstep(0.,.12,progress))*(1.-smoothstep(.81,1.,progress));
 }`;
 
 const fragmentShader = `
@@ -84,7 +88,7 @@ void main(){
   gl_FragColor = vec4(tint,glow*(core+halo));
 }`;
 
-export function makeSwarm(renderer: THREE.WebGLRenderer, source: Cloud, target: Cloud, seed: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, flight?: Flight) {
+export function makeSwarm(renderer: THREE.WebGLRenderer, source: Cloud, target: Cloud, seed: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, palette:Record<string,THREE.IUniform>, flight?: Flight) {
   const geo = new THREE.InstancedBufferGeometry();
   const quad = new THREE.PlaneGeometry(2,2);
   geo.setIndex(quad.index);
@@ -118,7 +122,7 @@ export function makeSwarm(renderer: THREE.WebGLRenderer, source: Cloud, target: 
     .map(p=>new THREE.Vector2(p.x,p.y)) : Array.from({length:32},()=>new THREE.Vector2());
   const progress = { value: 0 };
   const material = new THREE.ShaderMaterial({
-    uniforms: { progress, flow: { value: flow }, guided: { value: !!flight }, route: { value: route },
+    uniforms: { uDeep:palette.uDeep,uBright:palette.uBright,uAccent:palette.uAccent,progress, flow: { value: flow }, charged:{value:source.colors.length===0}, guided: { value: !!flight }, route: { value: route },
       spread: { value: flight?.spread ?? .1 }, scale: { value: innerHeight }, aspect: { value: innerWidth/innerHeight } },
     transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
     vertexShader, fragmentShader,

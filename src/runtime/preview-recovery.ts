@@ -1,12 +1,17 @@
 import {z} from "zod";
+import {studioIdSchema} from "../shared/studio.js";
 import {coachResponseSchema} from "../shared/learner-coach.js";
 import type {StudioViewport} from "../shared/studio-observation.js";
 
+export const composeSchema=z.strictObject({
+  plots:z.array(studioIdSchema).max(4).refine(ids=>new Set(ids).size===ids.length),
+  caption:coachResponseSchema.shape.text.optional(),
+});
 export const draftSchema=coachResponseSchema.extend({
-  recovery:z.strictObject({fit:z.boolean().optional(),orbit:z.boolean().optional()}).optional(),
+  recovery:z.strictObject({compose:composeSchema.optional(),fit:z.boolean().optional(),orbit:z.boolean().optional()}).optional(),
 });
 export const attemptSchema=z.strictObject({
-  strategy:z.enum(["original","fit","orbit"]),
+  strategy:z.enum(["original","fit","orbit","stack","beside","frame"]),
   status:z.enum(["ready","review","invalid","expired","unavailable"]),
   reason:z.string().max(640),
 });
@@ -24,10 +29,15 @@ export function recover(inspection:Inspection,view:StudioViewport,policy:Draft["
   if(!view.inspection || !policy)return;
   const concerns=view.inspection.remaining.filter(i=>!i.intentional);
   if(concerns.some(i=>i.issue==="hidden"))return;
-  const blocked=concerns.some(i=>i.issue==="blocked"||i.issue==="partial");
+  const pinBlocked=Boolean(view.inspection.pins?.some(p=>p.state==="blocked"));
+  const pinOutside=Boolean(view.inspection.pins?.some(p=>p.state==="outside"));
+  const zeroClear=view.inspection.samples.some(s=>!s.clear);
+  const warnFraming=Boolean(view.warnings?.some(w=>["clipped","outside","label-clipped","label-overlap"].includes(w.issue)));
+  const outsideObj=view.objects.some(o=>o.state==="outside");
+  const blocked=concerns.some(i=>i.issue==="blocked"||i.issue==="partial") || pinBlocked || zeroClear;
   const framing=concerns.filter(i=>["small","clipped","outside"].includes(i.issue));
   if(policy.fit && inspection.diagram===undefined &&
-    (framing.length || concerns.some(i=>i.issue==="partial"))){
+    (framing.length || concerns.some(i=>i.issue==="partial") || pinOutside || warnFraming || outsideObj)){
     inspection.diagram=true;
     return "fit";
   }

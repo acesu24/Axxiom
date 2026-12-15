@@ -28,6 +28,7 @@ async function launch({ mock = true, windowed = true } = {}) {
   const page = await instance.firstWindow();
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.locator("#app[data-status]").waitFor();
+  await page.locator("#app:not([data-intro])").waitFor();
   return page;
 }
 
@@ -146,6 +147,7 @@ try {
   });
   await page.reload();
   await page.locator("#app[data-renderer='2d']").waitFor();
+  await page.keyboard.press("Escape");
   await page.locator("#lesson[data-revision='3']").waitFor();
   assert.equal(await page.locator("#fallback-diagram").isVisible(), true);
   await page.screenshot({ path: resolve(evidence, "fallback.png") });

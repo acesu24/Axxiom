@@ -7,13 +7,28 @@ import { studioHistorySchema, studioRequestSchema, type StudioReceipt, type Stud
 import { describeStudio, describeStudioChange, studioViewReportSchema, type StudioChange, type StudioViewReport } from "../shared/studio-observation.js";
 
 const historyLimit = 32;
+const snapshotLimit = 8;
 const fileLimit = 2 * 1024 * 1024;
+const memoryFileLimit = 4 * 1024 * 1024;
+const snapshotNamePattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$/;
+
+export interface StudioSnapshotInfo {
+  name: string;
+  revision: number;
+  objectCount: number;
+  note?: string;
+  lessonGoal?: string;
+}
 
 export class StudioSession {
   private scene = blankStudio();
   private undoStack: StudioScene[] = [];
   private redoStack: StudioScene[] = [];
+  private snapshots: { info: StudioSnapshotInfo; scene: StudioScene }[] = [];
+  private autoSnapshotCount = 0;
+  private savedPedagogy: unknown;
   private pending: Promise<unknown> = Promise.resolve();
+  private memoryPending: Promise<unknown> = Promise.resolve();
   private unavailable = "";
   private change: StudioChange | null = null;
   private view: StudioViewReport | null = null;
@@ -28,6 +43,71 @@ export class StudioSession {
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
       this.unavailable = "AXIOM could not restore the saved scene. Its file is still available for recovery.";
+      return;
+    }
+    await this.restoreMemory();
+  }
+
+  private async restoreMemory() {
+    try {
+      const data = await readFile(this.file + ".memory.json", "utf8");
+      if (Buffer.byteLength(data) > memoryFileLimit) return;
+      const parsed = JSON.parse(data) as { snapshots?: unknown[]; autoSnapshotCount?: unknown; pedagogy?: unknown };
+      if (!parsed || typeof parsed !== "object") return;
+      if (parsed.pedagogy && typeof parsed.pedagogy === "object") {
+        this.savedPedagogy = parsed.pedagogy;
+      }
+      if (!Array.isArray(parsed.snapshots)) return;
+      const loaded: { info: StudioSnapshotInfo; scene: StudioScene }[] = [];
+      for (const raw of parsed.snapshots.slice(-snapshotLimit)) {
+        if (!raw || typeof raw !== "object") continue;
+        const item = raw as { name?: unknown; note?: unknown; scene?: unknown };
+        if (typeof item.name !== "string" || !snapshotNamePattern.test(item.name)) continue;
+        try {
+          const validScene = validateStudioScene(item.scene);
+          const note = typeof item.note === "string" ? item.note.slice(0, 160) : undefined;
+          loaded.push({
+            info: {
+              name: item.name,
+              revision: validScene.revision,
+              objectCount: validScene.objects.length,
+              ...(note ? { note } : {}),
+              ...(validScene.lesson?.goal ? { lessonGoal: validScene.lesson.goal } : {}),
+            },
+            scene: validScene,
+          });
+        } catch {
+          /* Skip invalid snapshot entries without blocking scene recovery. */
+        }
+      }
+      this.snapshots = loaded;
+      if (typeof parsed.autoSnapshotCount === "number" && Number.isInteger(parsed.autoSnapshotCount) && parsed.autoSnapshotCount >= 0) {
+        this.autoSnapshotCount = parsed.autoSnapshotCount;
+      }
+    } catch {
+      /* Missing or unreadable companion memory file is non-fatal. */
+    }
+  }
+
+  private async saveMemory() {
+    try {
+      const payload = JSON.stringify({
+        schemaVersion: 1,
+        autoSnapshotCount: this.autoSnapshotCount,
+        ...(this.savedPedagogy ? { pedagogy: this.savedPedagogy } : {}),
+        snapshots: this.snapshots.map(entry => ({
+          name: entry.info.name,
+          ...(entry.info.note ? { note: entry.info.note } : {}),
+          scene: entry.scene,
+        })),
+      });
+      if (Buffer.byteLength(payload) > memoryFileLimit) return;
+      await mkdir(dirname(this.file), { recursive: true });
+      const target = this.file + ".memory.json";
+      await writeFile(target + ".tmp", payload, { encoding: "utf8", mode: 0o600 });
+      await rename(target + ".tmp", target);
+    } catch {
+      /* Snapshot persistence failure never blocks live scene commits. */
     }
   }
 
@@ -43,6 +123,15 @@ export class StudioSession {
   reportView(raw: unknown) {
     const view=StudioSession.validatedView(this.scene,raw);
     if(view)this.view=view;
+  }
+
+  pedagogyState(): unknown {
+    return this.savedPedagogy;
+  }
+
+  setPedagogyState(state: unknown) {
+    this.savedPedagogy = state;
+    this.memoryPending = this.memoryPending.then(() => this.saveMemory());
   }
 
   static validatedView(scene:StudioScene,raw: unknown) {
@@ -69,6 +158,10 @@ export class StudioSession {
         || check.samples.some((sample,i)=>sample.id!==check.targets[i] || sample.clear>sample.tested))) return;
       if (check?.raster) {
         const {coverage,width,height}=check.raster;
+        const areas=check.raster.silhouettes??[];
+        if(new Set(areas.map(a=>a.id)).size!==areas.length || areas.some(a=>
+          !check.targets.includes(a.id) || a.total>width*height || a.shown>a.total ||
+          coverage.some(c=>c.id===a.id && c.pixels!==a.shown)))return;
         if (coverage.some(c=>!check.targets.includes(c.id)) || new Set(coverage.map(c=>c.id)).size!==coverage.length
           || coverage.reduce((sum,c)=>sum+c.pixels,0)>width*height) return;
       }
@@ -84,7 +177,8 @@ export class StudioSession {
       if (surface.warnings?.some(i=>i.intentional)) return;
       const findings = [...surface.warnings??[],...check?.before??[],...check?.remaining??[]];
       if (findings.some(i=>i.intentional && (i.issue!=="partial" || !i.blocker ||
-          !check?.targets.includes(i.id) || !scene.inspection?.overlayArrows?.includes(i.blocker)))) return;
+          !check?.targets.includes(i.id) ||
+          !(scene.inspection?.overlayArrows?.includes(i.blocker) || scene.inspection?.overlayArrows?.includes(i.id))))) return;
       if(findings.some(issue=>!ids.has(issue.id) || (issue.blocker && !ids.has(issue.blocker)))) return;
     }
     return view;
@@ -104,11 +198,62 @@ export class StudioSession {
       if(!next)return this.fail(report.message);
 
       if (!await this.save(next)) return this.fail("AXIOM could not save the scene change.");
+      if (parsed.data.commands.some(c => c.op === "clear") && this.scene.objects.length > 0) {
+        this.recordSnapshot(`before-clear-${++this.autoSnapshotCount}`, this.scene, "Automatic checkpoint before topic reset");
+      }
       this.push(this.undoStack, this.scene);
       this.redoStack = [];
       this.commit(next, "apply", publish);
       return { ok: true, scene: next };
     });
+  }
+
+  saveSnapshot(name: string, note?: string): StudioSnapshotInfo {
+    if (this.unavailable) throw new Error(this.unavailable);
+    const trimmed = name.trim();
+    if (!snapshotNamePattern.test(trimmed)) {
+      throw new Error("Snapshot name must be 1–40 alphanumeric, hyphen, or underscore characters.");
+    }
+    return this.recordSnapshot(trimmed, this.scene, note?.trim().slice(0, 160));
+  }
+
+  listSnapshots(): StudioSnapshotInfo[] {
+    return this.snapshots.map(entry => entry.info);
+  }
+
+  getSnapshot(name: string): StudioScene | undefined {
+    const entry = this.snapshots.find(item => item.info.name === name);
+    return entry ? structuredClone(entry.scene) : undefined;
+  }
+
+  restoreSnapshot(name: string, baseRevision: number, publish = true) {
+    return this.schedule(async () => {
+      if (this.unavailable) return this.fail(this.unavailable);
+      if (baseRevision !== this.scene.revision) return this.stale();
+      const entry = this.snapshots.find(item => item.info.name === name);
+      if (!entry) return this.fail(`Snapshot '${name}' does not exist.`);
+      const next: StudioScene = { ...structuredClone(entry.scene), revision: this.scene.revision + 1 };
+      if (!await this.save(next)) return this.fail("AXIOM could not save the restored snapshot.");
+      this.push(this.undoStack, this.scene);
+      this.redoStack = [];
+      this.commit(next, "apply", publish);
+      return { ok: true, scene: next };
+    });
+  }
+
+  private recordSnapshot(name: string, scene: StudioScene, note?: string): StudioSnapshotInfo {
+    const info: StudioSnapshotInfo = {
+      name,
+      revision: scene.revision,
+      objectCount: scene.objects.length,
+      ...(note ? { note } : {}),
+      ...(scene.lesson?.goal ? { lessonGoal: scene.lesson.goal } : {}),
+    };
+    this.snapshots = this.snapshots.filter(item => item.info.name !== name);
+    this.snapshots.push({ info, scene: structuredClone(scene) });
+    if (this.snapshots.length > snapshotLimit) this.snapshots.shift();
+    this.memoryPending = this.memoryPending.then(() => this.saveMemory()).catch(() => undefined);
+    return info;
   }
 
   history(raw: unknown, publish = true) {
@@ -133,6 +278,7 @@ export class StudioSession {
 
   async close() {
     await this.pending;
+    await this.memoryPending;
   }
 
   private commit(next: StudioScene, action: StudioChange["action"], publish: boolean) {

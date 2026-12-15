@@ -4,6 +4,7 @@ import {CheckFailure} from "../shared/engineering-checks.js";
 import {verifyLesson} from "../shared/teaching-context.js";
 import {compatibleModels} from "../shared/parameters.js";
 import {sampleStudioTimeline} from "../shared/studio-timeline.js";
+import {detectCollisions} from "./scene-measure.js";
 import {studioRequestSchema,type StudioScene,type StudioCue} from "../shared/studio.js";
 
 export const verificationSchema=z.strictObject({
@@ -32,7 +33,7 @@ export function verifyProposal(current:StudioScene,request:z.output<typeof studi
     const tested=new Set<string>();
     function verifyPair(a:StudioCue,b:StudioCue){
       const key=JSON.stringify([a.id,b.id]);
-      if(tested.has(key)||!(scene.lesson||b.inputTracks||a.state.model||b.state.model))return;
+      if(tested.has(key))return;
       tested.add(key);
       cue=b.id;
       fraction=undefined;
@@ -47,10 +48,28 @@ export function verifyProposal(current:StudioScene,request:z.output<typeof studi
       const boundaries=[...times].sort((x,y)=>x-y);
       for(let i=1;i<boundaries.length;i++)times.add((boundaries[i]+boundaries[i-1])/2);
       const clip={...scene,timeline:[a,b]};
+      // Pairs already touching (within 2 cm) at start or end cue are intentional joints/supports.
+      const initialCollisions=new Set(
+        detectCollisions({...scene,...a.state},-0.02).map(c=>c.a<c.b?`${c.a}|${c.b}`:`${c.b}|${c.a}`)
+      );
+      const endCollisions=new Set(
+        detectCollisions({...scene,...b.state},-0.02).map(c=>c.a<c.b?`${c.a}|${c.b}`:`${c.b}|${c.a}`)
+      );
       for(const t of [...times].sort((x,y)=>x-y)){
         if(t===0||t===1)continue;
         fraction=t;
         const sample=sampleStudioTimeline(clip,t*b.durationMs,true);
+        for(const obj of sample.objects){
+          if([...obj.position,...obj.rotation].some(v=>!Number.isFinite(v)))
+            throw new Error("Non-finite transform during animation on "+obj.id);
+        }
+        const midCollisions=detectCollisions({...scene,...sample},0.08);
+        for(const hit of midCollisions){
+          const pairKey=hit.a<hit.b?`${hit.a}|${hit.b}`:`${hit.b}|${hit.a}`;
+          if(!initialCollisions.has(pairKey) && !endCollisions.has(pairKey)){
+            throw new Error(`Animated collision between ${hit.a} and ${hit.b} (${hit.penetrationM} m overlap)`);
+          }
+        }
         if(scene.lesson)verifyLesson(scene.lesson,sample,scene);
         report.samples++;
       }

@@ -1,5 +1,43 @@
 # AXIOM current build
 
+**Build 24** optimizes the built-in Native MCP harness and telemetry: adds a compact 4-tool Native MCP profile (`slim: true`, `10,224 B` vs. full 17-tool external MCP kept unchanged for Codex/Claude/Antigravity), shared turn-scoped retry budgets across pooled `McpServer` instances (`src/runtime/mcp-turn-budget.ts`, max 3 `scene_exec` attempts + 8-step host runaway guard), compact ~300 B diagnostics with on-demand `includeScreenshot`/`includeFullView`, empirically selected `26,000`-token session recycling (`8k / 14k / 26k` sweep), experimental safe-drain `--axiom-mcp-early-complete` (normal lifecycle default), process-delta `stream-json` usage accounting, and 11-dimension telemetry with independent Neon vs. Hydrogen benchmarks. All **197 / 197 automated tests**, TypeScript check, Vite build (0 warnings), and Windows Electron `test:learner` + `test:operator` suites passed. [Build 24 Benchmark Report](benchmarks/build24-native-mcp-optimization.md).
+
+The learner now has [ten coordinated palettes](benchmarks/palettes.md). Switching a theme updates the environment, particles and active lesson materials without changing the scene revision. The Windows theme test, TypeScript checks, production build and 193 automated tests passed.
+
+The [learner opening](benchmarks/opening.md#startup-and-replay) now waits for focus and pauses while hidden. Settings → Replay Opening is available in the learner window. The original particle animations, text box and saved lesson data are unchanged.
+
+**Build 23** evolves AXIOM's MCP and inference architecture with a QuickJS WASM sandboxed spatial programming engine (`src/runtime/spatial-script.ts`, `scene_exec`), Unreal-inspired tiered engine reflection (`src/runtime/engine-reflection.ts`, `engine_reflect`), warm `McpServer` pooling, granular per-stage turn telemetry (`src/runtime/telemetry.ts`), warm delta prompt compression, progressive stage reporting, deterministic label/plot/expression repair (`pow()`, `round()`, `sign()`), and full Native CLI MCP enablement. All **191 / 191 automated tests**, TypeScript check, Vite build (1.15s, 0 warnings), and Windows Electron `test:learner` + `test:operator` suites passed. [Research](research/mcp-architecture-evolution.md) · [Security Threat Model](decisions/0004-programmable-spatial-engine-security.md) · [Before/After Benchmarks](benchmarks/mcp-evolution-results.md).
+
+**Build 22** gives Axiom and Alaya [different entrances](benchmarks/opening.md#build-22). Axiom spirals inward and rebounds. Alaya rises from below and weaves two ribbons around its core. Both continue through the floor, greeting and control reveal.
+
+**Build 21** gives Alaya a smaller globe and two woven particle ribbons. Both models respond to all five palettes. [Compare the themes](benchmarks/opening.md#build-21).
+
+**Build 20** replaces the winged model with [Alaya](benchmarks/opening.md#build-20), a blue plasma core surrounded by two moving rings. The original Axiom globe remains the default.
+
+**Build 19** keeps the original learner opening. Three approaching steps, a chime and a local “Axiom Lab activated.” announcement precede the reveal. Choose Axiom (default) or Ayala under Settings → 3D Graphics & Performance → Axiom Models. [Timing and visual design](benchmarks/opening.md#build-19).
+
+Three [standalone opening studies](../concepts/openings/README.md) are available for comparison.
+
+[Build 18](benchmarks/opening.md) adds a timed learner startup sequence. The existing globe and horizon render the shot. The voice clip and effects play locally. TypeScript checks, production build, 169 automated tests and the Electron opening check passed.
+
+[Build 15](benchmarks/derivation-flow.md) reuses the timeline sampler for transitions between equation cues, with side-by-side equations and a particle core during coach requests. The visual changes leave saved scene data and the model evaluator unchanged.
+
+**Build 13** adds a separate lighting update for settled views, local KaTeX and refreshed material finishes. [Renderer verification](benchmarks/lesson-materials.md) includes a motion test that compares an opaque surface before and after toggling reduced motion.
+
+[Build 11 visual comparison](benchmarks/vector-assets.md) covers the shared arrow geometry, shader, field symbols and measurement marks. The scene schema, calculations and saved vector coordinates are unchanged.
+
+[Universal visual harness](../HARNESS.md) · [Benchmarks](../BENCHMARKS.md) · [Changelog](../CHANGELOG.md). Added bounded agentic deterministic tool execution in `LiveCoach`, `scene_measure`, `scene_capabilities`, named/auto-clear snapshots (`scene_snapshot`/`scene_restore`), joint multi-control limit corner checks, auto-surface pins for default `draw` tags, compact scene digests, and expanded local fast-path controls. All **130 automated tests**, production build, and Windows Electron `test:learner` passed.
+
+[Visual coaching contract](visual-harness.md) · [Five live questions and screenshots](benchmarks/harness.md). AXIOM now checks control ranges, follows connected surfaces, places labels around geometry and measures partial visibility. All 122 automated tests passed.
+
+[Open-ended live questions](benchmarks/natural-questions.md) · Both learner questions passed after one private correction each. The coach can revise individual commands using measured preview feedback, then try a simpler representation. Up to three CLI calls per question. All 115 automated tests passed.
+
+[Direct AGY coaching](benchmarks/agy-direct.md) · Run `npm.cmd run start:live` or double-click **AXIOM Live.cmd**. The signed-in CLI generated and revised a force diagram through the app. Escape and scene restoration passed. All 112 automated tests passed. This opt-in mode uses real quota.
+
+[AGY 1.5.29 test](benchmarks/agy-live.md) · Authenticated generation and operator-assisted presentation passed for a synthetic two-turn question. Direct app integration remains blocked by tool preflight.
+
+[Private plot layout and camera repair](benchmarks/composition.md) · The coach can let AXIOM separate overlapping diagrams, reframe offscreen objects and fill a caption from model values before presentation. The replay covered a loaded beam at two window sizes and a camera-only correction. All 109 automated tests passed. Live AGY was skipped.
+
 [Surface fields and animated vectors](benchmarks/fields.md) · Generated surfaces can show a continuous colour scale, hover readings and magnified displacement. The beam section and parallel-plate flow replays passed, including normal and reduced-motion pixel checks. All 106 automated tests passed. Live AGY was skipped.
 
 [Live analytical diagrams](benchmarks/live-diagrams.md) · Moving loads update reaction arrows, shear and bending moment. Formula plots share a cursor and follow model inputs. The desktop replay covered beam, hydrostatic and stress examples. All 102 automated tests passed. Live AGY was skipped.

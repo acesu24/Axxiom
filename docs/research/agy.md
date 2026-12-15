@@ -1,5 +1,13 @@
 # AGY integration findings
 
+[Direct AGY coaching](../benchmarks/agy-direct.md) · Run `npm.cmd run start:live` or double-click **AXIOM Live.cmd**. The signed-in CLI generated and revised a force diagram through the app. Escape and scene restoration passed. All 112 automated tests passed. This opt-in mode uses real quota.
+
+## 13 December 2026 · AGY 1.5.29
+
+The built-in AgyRuntime still rejected the advertised tools before sending a student prompt. Separately, two authenticated CLI print requests to gemini-4-neon-low succeeded with synthetic data. A test operator relayed the replies through the existing learner MCP endpoint. The [two-turn test](../benchmarks/agy-live.md) documents the manual steps and remaining gaps.
+
+## Earlier baseline
+
 AGY 1.5.9 is installed on the Windows development machine. Google documents local use of the unmodified CLI over headless stdin/NDJSON or ACP. The CLI can report text deltas, structured output, conversation IDs and terminal token usage. The app uses headless JSON over a spawned executable with an isolated profile, an app-controlled workspace, session-only settings, a narrow child environment and no renderer process access. [Headless CLI](https://antigravity.google/docs/cli/headless/) · [CLI permissions](https://antigravity.google/docs/permissions/) · [Additional Terms](https://antigravity.google/terms/)
 
 | Test | Observed outcome |
